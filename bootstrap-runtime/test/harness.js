@@ -9,6 +9,7 @@
 		for (const name of Object.values(names.themes)) ignored.add(name)
 		ignored.add(names.root.vars)
 		ignored.add(names.root.body)
+		if (names.stamp) ignored.add(names.stamp)
 	}
 	const stamped = names?.scope === 'stamped'
 	const errors = []
@@ -66,7 +67,7 @@
 				(el.dataset.bsAttribute ?? 'class') === 'class'
 			)
 				el.dataset.bsValue = el.dataset.bsValue.split(/\s+/).map(name).join(' ')
-			if (stamped) el.classList.add(theme)
+			if (stamped) el.classList.add(names.stamp, theme)
 		}
 	}
 
@@ -137,7 +138,8 @@
 
 	/**
 	 * Elementos que o runtime criou (sem `data-u`) dentro das raízes de tema: no modo
-	 * stamped precisam da classe do tema da raiz mais próxima; no native, de nenhuma.
+	 * stamped precisam do carimbo genérico e da classe do tema da raiz mais próxima; no
+	 * native, de nenhum dos dois.
 	 */
 	const stampCheck = () => {
 		if (!names) return []
@@ -148,10 +150,13 @@
 			const root = el.closest(`.${CSS.escape(names.root.vars)}`)
 			const expected = [...root.classList].find((c) => themes.has(c))
 			const has = [...el.classList].filter((c) => themes.has(c))
-			const ok = stamped ? has.length === 1 && has[0] === expected : has.length === 0
+			const generic = Boolean(names.stamp) && el.classList.contains(names.stamp)
+			const ok = stamped
+				? generic && has.length === 1 && has[0] === expected
+				: has.length === 0 && !generic
 			if (!ok)
 				bad.push(
-					`${el.tagName.toLowerCase()}.${[...el.classList].map((c) => source(c) ?? c).join('.')} temas=[${has}]`,
+					`${el.tagName.toLowerCase()}.${[...el.classList].map((c) => source(c) ?? c).join('.')} temas=[${has}] carimbo=${generic}`,
 				)
 		}
 		return bad

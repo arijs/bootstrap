@@ -80,11 +80,17 @@ ${HARNESS}<script>H.prepare(document.body)</script>
 </body></html>`)
 }
 
-/** Raiz de tema com os nomes da configuração. */
+/** Raiz de tema com os nomes da configuração (no modo carimbado, também o carimbo). */
 const rootTag = (names, theme, inner, { id = '', attrs = '' } = {}) =>
-	`<div ${id ? `id="${id}" ` : ''}class="${names.themes[theme]} ${names.root.vars} ${names.root.body}"${
+	`<div ${id ? `id="${id}" ` : ''}class="${names.stamp ? `${names.stamp} ` : ''}${names.themes[theme]} ${names.root.vars} ${names.root.body}"${
 		theme === 'darkly' ? ' data-bs-theme="dark"' : ''
 	} ${attrs}>${inner}</div>`
+
+/** O CSS de uma configuração: a base comum e o de cada tema. */
+const styles = (config, themes) =>
+	['base/all', ...themes.map((t) => `themes/${t}`)]
+		.map((f) => `<link rel="stylesheet" href="/test/.cache/${config}/${f}.css">`)
+		.join('\n')
 
 /** Página do runtime numa configuração; `body` é o HTML dentro de <body>. */
 function runtimePage(
@@ -99,7 +105,7 @@ function runtimePage(
 ) {
 	const names = loadNames(config)
 	return register(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-${themes.map((t) => `<link rel="stylesheet" href="/test/.cache/${config}/${t}.css">`).join('\n')}
+${styles(config, themes)}
 <style>body { margin: 0 }</style></head><body>
 ${body}
 <script>window.NAMES = ${JSON.stringify(names)}</script>${HARNESS}
@@ -609,7 +615,7 @@ async function noSideEffectsTest(browser, base, config, report) {
 		{ id: 'root' },
 	)
 	const url = register(`<!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="/test/.cache/${config}/bootstrap.css">
+${styles(config, ['bootstrap'])}
 <script type="importmap">${JSON.stringify({ imports: { '#bootswatch-names': `/test/.cache/${config}/names.js` } })}</script>
 </head><body>${body}
 <script>window.NAMES = ${JSON.stringify(names)}</script>${HARNESS}

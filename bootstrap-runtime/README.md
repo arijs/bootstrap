@@ -23,7 +23,7 @@ npm test        # build + testes estáticos + Chromium
 | menu com `container: true` | `document.body` | raiz do tema do botão |
 | trava de rolagem do Dialog/Drawer | `dialog-open` + `overflow: hidden` no `<html>`, sempre | opção `scrollLock`, padrão `false`: nada muda fora do diálogo |
 | `--bs-breakpoint-*` (nav-overflow) | lido do `<html>` | lido do próprio elemento (a raiz do tema define) |
-| modo `stamped` | — | todo elemento que o runtime cria leva a classe do tema da raiz mais próxima |
+| modo `stamped` | — | todo elemento que o runtime cria leva o carimbo genérico (`stamp`) e a classe do tema da raiz mais próxima |
 
 Os atributos `data-bs-*` e a API pública (classes, métodos, opções, eventos) são os do Bootstrap 6.
 
@@ -94,8 +94,9 @@ conta própria.
 
 ### Modo stamped
 
-No modo `stamped` (`scope` do módulo de nomes), cada elemento precisa da classe do tema. O
-runtime carimba o que ele mesmo cria: `createElement`, `className`, `innerHTML` dos ícones, o
+No modo `stamped` (`scope` do módulo de nomes), cada elemento precisa de duas classes: o
+carimbo genérico `stamp` (a base do CSS é comum a todos os temas) e a classe do tema; a raiz
+também (`stamp darklyTheme vars body`). O runtime carimba o que ele mesmo cria: `createElement`, `className`, `innerHTML` dos ícones, o
 template do tooltip/popover e o DOM do vanilla-calendar-pro, este por um MutationObserver
 enquanto o datepicker existir. A marcação que o usuário escreve é responsabilidade dele, e isso
 inclui o conteúdo HTML que ele passa ao tooltip/popover e o valor de classe do Toggler. No modo
@@ -177,6 +178,9 @@ gerador vem de `BOOTSWATCH_NEXT`, por padrão `../../bootswatch-solid/next`. Con
 - `scope`: `@scope`, nomes do Bootstrap;
 - `hashed`: modo stamped, classes e vars com hash;
 - `custom`: `@scope` com prefixo `x-` e funções de hash próprias.
+
+Cada configuração é gerada com `createGenerator(…).build()` sobre `bootstrap`, `darkly` e
+`flatly`; a página carrega `base/all.css` e os `themes/<tema>.css` que usa.
 
 Testes estáticos:
 

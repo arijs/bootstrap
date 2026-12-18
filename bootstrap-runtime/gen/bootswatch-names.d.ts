@@ -2,6 +2,7 @@
 declare module '#bootswatch-names' {
 	export const scope: 'native' | 'stamped'
 	export const themeClasses: readonly string[]
+	export const stamp: string | null
 	export const vars: string
 	/** `--bs-breakpoint-2xl` */
 	export const $breakpoint2xl: string

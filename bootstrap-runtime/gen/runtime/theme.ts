@@ -3,17 +3,33 @@
  *
  * Raiz do tema = ancestral mais próximo com a classe `vars` do módulo de nomes (junto da
  * classe do tema). Com temas aninhados, é a de dentro. No modo `stamped` cada elemento
- * estilizado precisa da classe do tema; o runtime carimba só o que ele mesmo cria.
+ * estilizado precisa de duas classes: o carimbo genérico (`stamp`, da base comum a todos
+ * os temas) e a classe do tema. O runtime carimba só o que ele mesmo cria.
  *
  * Escrito à mão; o transformador copia para `gen/runtime/`.
  */
 
-import { scope, themeClasses, vars } from '#bootswatch-names'
+import { stamp as genericStamp, scope, themeClasses, vars } from '#bootswatch-names'
 
 import { sel } from './names.js'
 
 const THEMES = new Set<string>(themeClasses)
 const stamped = scope === 'stamped'
+if (stamped && !genericStamp)
+	throw new Error('bootstrap-runtime: módulo de nomes no modo stamped sem o carimbo `stamp`')
+/** As classes de carimbo: a genérica e as de tema (as que `setClassName` preserva). */
+const isStampClass = (name: string): boolean => name === genericStamp || THEMES.has(name)
+
+/** As classes que um elemento sob a raiz `root` precisa no modo `stamped`. */
+const stampsOf = (root: Element | null): string[] => {
+	const name = themeClass(root)
+	return name && genericStamp ? [genericStamp, name] : []
+}
+
+/** Põe as classes que faltam (`add` de classe presente ainda gera registro de mutação). */
+const addMissing = (element: Element, names: string[]): void => {
+	for (const name of names) if (!element.classList.contains(name)) element.classList.add(name)
+}
 
 /** Ancestral (inclusive) mais próximo com a classe `vars`, atravessando shadow roots. */
 export const themeRoot = (element: Element | null | undefined): HTMLElement | null => {
@@ -36,26 +52,21 @@ export const themeClass = (root: Element | null): string | null => {
 }
 
 /**
- * Modo `stamped`: põe em `element` a classe do tema da raiz de `ref` (o elemento do
- * componente). No modo `native` não faz nada: a classe do tema num elemento interno o
- * tornaria uma nova raiz de `@scope`.
+ * Modo `stamped`: põe em `element` o carimbo genérico e a classe do tema da raiz de `ref`
+ * (o elemento do componente). No modo `native` não faz nada: a classe do tema num
+ * elemento interno o tornaria uma nova raiz de `@scope`.
  */
 export const stamp = <T extends Element>(element: T, ref: Element | null | undefined): T => {
-	if (stamped) {
-		const name = themeClass(themeRoot(ref))
-		// `add` de classe presente ainda gera registro de mutação (laço com keepStamped)
-		if (name && !element.classList.contains(name)) element.classList.add(name)
-	}
+	if (stamped) addMissing(element, stampsOf(themeRoot(ref)))
 	return element
 }
 
 /** Carimba `element` e todos os descendentes (template, DOM de biblioteca). */
 export const stampTree = (element: Element, ref: Element | null | undefined): void => {
 	if (!stamped) return
-	const name = themeClass(themeRoot(ref))
-	if (!name) return
-	for (const el of [element, ...element.querySelectorAll('*')])
-		if (!el.classList.contains(name)) el.classList.add(name)
+	const names = stampsOf(themeRoot(ref))
+	if (!names.length) return
+	for (const el of [element, ...element.querySelectorAll('*')]) addMissing(el, names)
 }
 
 /** `document.createElement` com o carimbo do tema de `ref`. */
@@ -74,9 +85,9 @@ export const setInnerHTML = (
 	if (stamped) for (const child of element.querySelectorAll('*')) stamp(child, ref)
 }
 
-/** `element.className = value` sem perder o carimbo do tema. */
+/** `element.className = value` sem perder os carimbos. */
 export const setClassName = (element: Element, value: string): void => {
-	const kept = stamped ? [...element.classList].filter((name) => THEMES.has(name)) : []
+	const kept = stamped ? [...element.classList].filter(isStampClass) : []
 	element.className = value
 	if (kept.length) element.classList.add(...kept)
 }

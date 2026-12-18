@@ -4,6 +4,7 @@
 type Names = {
 	scope: 'native' | 'stamped'
 	root: { vars: string }
+	stamp?: string | null
 	themes: Record<string, string>
 	classes: Record<string, string>
 	vars: Record<string, string>
@@ -17,6 +18,7 @@ const get = (space: 'classes' | 'vars', source: string): string => {
 }
 export const scope = names.scope
 export const themeClasses = Object.values(names.themes)
+export const stamp = names.stamp ?? null
 export const vars = names.root.vars
 export const $breakpoint2xl = get('vars', '--bs-breakpoint-2xl')
 export const $breakpointLg = get('vars', '--bs-breakpoint-lg')

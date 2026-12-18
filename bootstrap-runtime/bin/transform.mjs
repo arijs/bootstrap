@@ -149,6 +149,7 @@ function namesTypes(sorted) {
 		"declare module '#bootswatch-names' {",
 		"\texport const scope: 'native' | 'stamped'",
 		'\texport const themeClasses: readonly string[]',
+		'\texport const stamp: string | null',
 		'\texport const vars: string',
 		...sorted.map(([id, name]) => `\t/** \`${name}\` */\n\texport const ${id}: string`),
 		'}',
@@ -168,6 +169,7 @@ function namesGlobal(sorted) {
 		'type Names = {',
 		"\tscope: 'native' | 'stamped'",
 		'\troot: { vars: string }',
+		'\tstamp?: string | null',
 		'\tthemes: Record<string, string>',
 		'\tclasses: Record<string, string>',
 		'\tvars: Record<string, string>',
@@ -181,6 +183,7 @@ function namesGlobal(sorted) {
 		'}',
 		'export const scope = names.scope',
 		'export const themeClasses = Object.values(names.themes)',
+		'export const stamp = names.stamp ?? null',
 		'export const vars = names.root.vars',
 		...sorted.map(
 			([id, name]) =>

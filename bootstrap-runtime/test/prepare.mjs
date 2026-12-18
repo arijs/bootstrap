@@ -1,7 +1,8 @@
 /**
  * Prepara o que os testes de navegador usam, em `test/.cache/`:
  *
- *   <config>/<tema>.css, names.json, names.js   gerados pelo gerador do bootswatch-solid
+ *   <config>/base/all.css, themes/<tema>.css, names.json, names.js
+ *                                               gerados pelo gerador do bootswatch-solid
  *   <config>/runtime.js                         dist/index.js empacotado com aqueles nomes
  *
  * Configurações:
@@ -14,7 +15,7 @@
  */
 
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -69,27 +70,33 @@ export async function prepare({ log = console.log } = {}) {
 	if (!existsSync(path.join(ROOT, 'dist', 'index.js')))
 		throw new Error('rode `npm run build` antes dos testes')
 
-	const { createGenerator, namesModule } = await import(
+	const { createGenerator, namesModules } = await import(
 		pathToFileURL(path.join(NEXT, 'src', 'index.mjs')).href
 	)
-	const { RUNTIME_CLASSES, themeCssPath } = await import(
+	const { RUNTIME_CLASSES, loadSources, sourceLocator } = await import(
 		pathToFileURL(path.join(NEXT, 'bin', 'build.mjs')).href
 	)
-	const sources = new Map()
-	for (const theme of THEMES) sources.set(theme, await readFile(themeCssPath(theme), 'utf8'))
+	const sources = await loadSources(THEMES)
+	const sourceAt = await sourceLocator(sources)
 
 	await rm(CACHE, { recursive: true, force: true })
 	const all = await configs()
 	for (const [name, options] of Object.entries(all)) {
 		const dir = path.join(CACHE, name)
 		await mkdir(dir, { recursive: true })
-		const gen = createGenerator({ ...options, extraClasses: RUNTIME_CLASSES })
-		for (const css of sources.values()) gen.scan(css)
-		for (const [theme, css] of sources)
-			await writeFile(path.join(dir, `${theme}.css`), gen.theme(theme, css).css)
-		const names = gen.names()
-		await writeFile(path.join(dir, 'names.json'), JSON.stringify(names))
-		await writeFile(path.join(dir, 'names.js'), namesModule(names).js)
+		const built = createGenerator({ ...options, extraClasses: RUNTIME_CLASSES }).build({
+			sources,
+			sourceAt,
+		})
+		const write = async (file, content) => {
+			await mkdir(path.dirname(path.join(dir, file)), { recursive: true })
+			await writeFile(path.join(dir, file), content)
+		}
+		// só o que a página usa: a base inteira e os temas
+		for (const [file, css] of built.files)
+			if (file === 'base/all.css' || file.startsWith('themes/')) await write(file, css)
+		await write('names.json', JSON.stringify(built.names))
+		await write('names.js', namesModules(built.names, built.manifest).get('names.js'))
 		await build({
 			entryPoints: [path.join(ROOT, 'dist', 'index.js')],
 			outfile: path.join(dir, 'runtime.js'),
