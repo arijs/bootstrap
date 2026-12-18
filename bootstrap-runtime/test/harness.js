@@ -10,6 +10,7 @@
 		ignored.add(names.root.vars)
 		ignored.add(names.root.body)
 		if (names.stamp) ignored.add(names.stamp)
+		for (const name of Object.values(names.elements ?? {})) ignored.add(name)
 	}
 	const stamped = names?.scope === 'stamped'
 	const errors = []
@@ -49,8 +50,22 @@
 		[...root.classList].find((c) => Object.values(names.themes).includes(c))
 
 	/**
-	 * Marcação do usuário: troca as classes pelos nomes finais e, no modo stamped, carimba
-	 * com o tema da raiz mais próxima. As raízes já vêm com os nomes finais.
+	 * As classes do pacote que um elemento sob a raiz de tema `theme` leva, na ordem
+	 * canônica do gerador: carimbo, tema (só no modo stamped), elemento (`el-button`).
+	 */
+	const own = (el, theme) => {
+		const out = []
+		if (names.stamp) out.push(names.stamp)
+		if (stamped) out.push(theme)
+		const element = names.elements?.[el.localName]
+		if (element) out.push(element)
+		return out
+	}
+
+	/**
+	 * Marcação do usuário: o que o pacote pede de quem escreve HTML (como o `applyNames` do
+	 * verificador do gerador): as classes do pacote na ordem canônica e depois as classes
+	 * com os nomes finais. As raízes já vêm prontas.
 	 */
 	const prepare = (scope) => {
 		for (const el of scope.querySelectorAll('*')) {
@@ -59,15 +74,14 @@
 			const root = el.closest(`.${CSS.escape(names.root.vars)}`)
 			if (!root) continue
 			const theme = themeOf(root)
-			const classes = [...el.classList]
-			if (classes.length) el.className = classes.map(name).join(' ')
+			const classes = [...own(el, theme), ...[...el.classList].map(name)]
+			if (classes.length) el.className = classes.join(' ')
 			// Toggler com `attribute: class`: o valor é uma classe escrita pelo usuário.
 			if (
 				el.matches('[data-bs-toggle="toggler"]') &&
 				(el.dataset.bsAttribute ?? 'class') === 'class'
 			)
 				el.dataset.bsValue = el.dataset.bsValue.split(/\s+/).map(name).join(' ')
-			if (stamped) el.classList.add(names.stamp, theme)
 		}
 	}
 
@@ -79,6 +93,14 @@
 		'backgroundColor',
 		'color',
 		'overflowY',
+		// o que o Bootstrap aplica por tag (reset de botão, de lista, de svg)
+		'boxSizing',
+		'verticalAlign',
+		'fontSize',
+		'borderTopLeftRadius',
+		'textDecorationLine',
+		'cursor',
+		'paddingLeft',
 	]
 	const ATTRS = [
 		'role',
@@ -137,26 +159,27 @@
 	}
 
 	/**
-	 * Elementos que o runtime criou (sem `data-u`) dentro das raízes de tema: no modo
-	 * stamped precisam do carimbo genérico e da classe do tema da raiz mais próxima; no
-	 * native, de nenhum dos dois.
+	 * Elementos que o runtime criou (sem `data-u`) dentro das raízes de tema: as classes do
+	 * pacote têm de ser exatamente `own()` (carimbo, tema só no stamped, elemento), nessa
+	 * ordem.
 	 */
 	const stampCheck = () => {
 		if (!names) return []
+		const elementClasses = new Set(Object.values(names.elements ?? {}))
 		const themes = new Set(Object.values(names.themes))
 		const bad = []
 		for (const el of document.querySelectorAll(`.${CSS.escape(names.root.vars)} *`)) {
 			if (el.hasAttribute('data-u') || el instanceof HTMLScriptElement) continue
 			const root = el.closest(`.${CSS.escape(names.root.vars)}`)
 			const expected = [...root.classList].find((c) => themes.has(c))
-			const has = [...el.classList].filter((c) => themes.has(c))
-			const generic = Boolean(names.stamp) && el.classList.contains(names.stamp)
-			const ok = stamped
-				? generic && has.length === 1 && has[0] === expected
-				: has.length === 0 && !generic
+			const has = [...el.classList].filter(
+				(c) => c === names.stamp || themes.has(c) || elementClasses.has(c),
+			)
+			const want = own(el, expected)
+			const ok = has.join(' ') === want.join(' ')
 			if (!ok)
 				bad.push(
-					`${el.tagName.toLowerCase()}.${[...el.classList].map((c) => source(c) ?? c).join('.')} temas=[${has}] carimbo=${generic}`,
+					`${el.localName}.${[...el.classList].map((c) => source(c) ?? c).join('.')} tem [${has}], devia [${want}]`,
 				)
 		}
 		return bad

@@ -67,9 +67,17 @@ export async function runStatic({ configs, runtimeClasses, report }) {
 				problems.push(`${id} = ${mod[id]}, names.json diz ${names.vars[source]}`)
 		for (const id of ['scope', 'themeClasses', 'stamp', 'vars'])
 			if (!(id in mod)) problems.push(`names.js sem ${id}`)
-		if ((mod.scope === 'stamped') !== Boolean(mod.stamp))
-			problems.push(`stamp = ${mod.stamp} com scope = ${mod.scope}`)
-		const test = `${config} · os ${Object.keys(used.classes).length + Object.keys(used.vars).length} nomes que o runtime importa existem em names.js`
+		if (mod.scope === 'stamped' && !mod.stamp) problems.push('modo stamped sem stamp')
+		for (const [id, tag] of Object.entries(used.elements))
+			if (mod[id] !== names.elements?.[tag])
+				problems.push(
+					`${id} = ${mod[id]}, names.json diz ${names.elements?.[tag]} (<${tag}>)`,
+				)
+		const count =
+			Object.keys(used.classes).length +
+			Object.keys(used.vars).length +
+			Object.keys(used.elements).length
+		const test = `${config} · os ${count} nomes que o runtime importa existem em names.js`
 		if (problems.length) report.fail(test, problems.slice(0, 10).join('\n    '))
 		else report.pass(test)
 	}

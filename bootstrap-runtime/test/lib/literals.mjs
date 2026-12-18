@@ -1,8 +1,10 @@
 /**
  * Literais do runtime compilado (dist/) com texto de nome do Bootstrap: classe inteira,
  * `.classe` em seletor, `class="…"` ou `--bs-*`. Ignora chaves de objeto (as tabelas de
- * `pick`/`pickVar` usam o nome de origem como chave) e `names-global.js` (lê o
- * names.json pelo nome de origem).
+ * `pick`/`pickVar` usam o nome de origem como chave), `names-global.js` (lê o
+ * names.json pelo nome de origem) e `runtime/elements.js` (tabela gerada de tag → classe
+ * de elemento: `h1`, `table`, `small` ali são tags; o teste estático confere cada uma
+ * contra o `names.json`).
  *
  * Implementação separada da do transformador: só olha o texto e a posição no JS final.
  */
@@ -24,7 +26,7 @@ export function scanLiterals(dist) {
 	const found = []
 	for (const file of walk(dist).filter((f) => f.endsWith('.js'))) {
 		const rel = path.relative(dist, file).split(path.sep).join('/')
-		if (rel === 'names-global.js') continue
+		if (rel === 'names-global.js' || rel === 'runtime/elements.js') continue
 		const text = readFileSync(file, 'utf8')
 		const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
 		const visit = (n) => {

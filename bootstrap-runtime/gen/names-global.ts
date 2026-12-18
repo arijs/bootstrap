@@ -8,6 +8,7 @@ type Names = {
 	themes: Record<string, string>
 	classes: Record<string, string>
 	vars: Record<string, string>
+	elements?: Record<string, string>
 }
 const names = (globalThis as { BOOTSWATCH_NAMES?: Names }).BOOTSWATCH_NAMES
 if (!names) throw new Error('bootstrap-runtime: defina globalThis.BOOTSWATCH_NAMES antes de carregar o runtime')
@@ -154,3 +155,57 @@ export const tooltipInstant = get('classes', 'tooltip-instant')
 export const visuallyHidden = get('classes', 'visually-hidden')
 export const xlDownDialogFullscreen = get('classes', 'xl-down:dialog-fullscreen')
 export const xlDrawer = get('classes', 'xl:drawer')
+// classes de elemento: só existem no modo `explicit` do gerador
+export const elA = names.elements?.['a'] ?? null
+export const elAbbr = names.elements?.['abbr'] ?? null
+export const elAddress = names.elements?.['address'] ?? null
+export const elB = names.elements?.['b'] ?? null
+export const elBlockquote = names.elements?.['blockquote'] ?? null
+export const elButton = names.elements?.['button'] ?? null
+export const elCaption = names.elements?.['caption'] ?? null
+export const elCode = names.elements?.['code'] ?? null
+export const elDd = names.elements?.['dd'] ?? null
+export const elDetails = names.elements?.['details'] ?? null
+export const elDl = names.elements?.['dl'] ?? null
+export const elDt = names.elements?.['dt'] ?? null
+export const elFieldset = names.elements?.['fieldset'] ?? null
+export const elFigure = names.elements?.['figure'] ?? null
+export const elH1 = names.elements?.['h1'] ?? null
+export const elH2 = names.elements?.['h2'] ?? null
+export const elH3 = names.elements?.['h3'] ?? null
+export const elH4 = names.elements?.['h4'] ?? null
+export const elH5 = names.elements?.['h5'] ?? null
+export const elH6 = names.elements?.['h6'] ?? null
+export const elHr = names.elements?.['hr'] ?? null
+export const elIframe = names.elements?.['iframe'] ?? null
+export const elImg = names.elements?.['img'] ?? null
+export const elInput = names.elements?.['input'] ?? null
+export const elKbd = names.elements?.['kbd'] ?? null
+export const elLabel = names.elements?.['label'] ?? null
+export const elLegend = names.elements?.['legend'] ?? null
+export const elLi = names.elements?.['li'] ?? null
+export const elMark = names.elements?.['mark'] ?? null
+export const elOl = names.elements?.['ol'] ?? null
+export const elOptgroup = names.elements?.['optgroup'] ?? null
+export const elOutput = names.elements?.['output'] ?? null
+export const elP = names.elements?.['p'] ?? null
+export const elPre = names.elements?.['pre'] ?? null
+export const elProgress = names.elements?.['progress'] ?? null
+export const elSamp = names.elements?.['samp'] ?? null
+export const elSelect = names.elements?.['select'] ?? null
+export const elSmall = names.elements?.['small'] ?? null
+export const elStrong = names.elements?.['strong'] ?? null
+export const elSub = names.elements?.['sub'] ?? null
+export const elSummary = names.elements?.['summary'] ?? null
+export const elSup = names.elements?.['sup'] ?? null
+export const elSvg = names.elements?.['svg'] ?? null
+export const elTable = names.elements?.['table'] ?? null
+export const elTbody = names.elements?.['tbody'] ?? null
+export const elTd = names.elements?.['td'] ?? null
+export const elTextarea = names.elements?.['textarea'] ?? null
+export const elTfoot = names.elements?.['tfoot'] ?? null
+export const elTh = names.elements?.['th'] ?? null
+export const elThead = names.elements?.['thead'] ?? null
+export const elTr = names.elements?.['tr'] ?? null
+export const elUl = names.elements?.['ul'] ?? null
+export const elVideo = names.elements?.['video'] ?? null

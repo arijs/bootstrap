@@ -36,7 +36,7 @@ export class TransformError extends Error {}
 
 export function rewriteFile({ file, text, known }) {
 	const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
-	const colliding = collidingIdentifiers(known.classes)
+	const colliding = collidingIdentifiers(known.classes, known.tags)
 	const errors = []
 	const edits = []
 	const used = new Map() // identificador em names.js → nome de origem

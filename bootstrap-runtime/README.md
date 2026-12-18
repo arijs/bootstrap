@@ -23,7 +23,7 @@ npm test        # build + testes estáticos + Chromium
 | menu com `container: true` | `document.body` | raiz do tema do botão |
 | trava de rolagem do Dialog/Drawer | `dialog-open` + `overflow: hidden` no `<html>`, sempre | opção `scrollLock`, padrão `false`: nada muda fora do diálogo |
 | `--bs-breakpoint-*` (nav-overflow) | lido do `<html>` | lido do próprio elemento (a raiz do tema define) |
-| modo `stamped` | — | todo elemento que o runtime cria leva o carimbo genérico (`stamp`) e a classe do tema da raiz mais próxima |
+| elementos criados pelo runtime | estilizados pelas tags | levam as classes que o CSS do gerador exige: `stamp`, a do tema (modo `stamped`) e a de elemento (`el-button`) |
 
 Os atributos `data-bs-*` e a API pública (classes, métodos, opções, eventos) são os do Bootstrap 6.
 
@@ -92,16 +92,34 @@ Os elementos flutuantes sem a opção `container` são inseridos no mais interno
 Fora de qualquer raiz, o runtime dá erro e pede a opção `container`; ele não cai no `body` por
 conta própria.
 
-### Modo stamped
+### Carimbo: `stamp`, tema e elemento
 
-No modo `stamped` (`scope` do módulo de nomes), cada elemento precisa de duas classes: o
-carimbo genérico `stamp` (a base do CSS é comum a todos os temas) e a classe do tema; a raiz
-também (`stamp darklyTheme vars body`). O runtime carimba o que ele mesmo cria: `createElement`, `className`, `innerHTML` dos ícones, o
-template do tooltip/popover e o DOM do vanilla-calendar-pro, este por um MutationObserver
-enquanto o datepicker existir. A marcação que o usuário escreve é responsabilidade dele, e isso
-inclui o conteúdo HTML que ele passa ao tooltip/popover e o valor de classe do Toggler. No modo
-`native` nada é carimbado: a classe do tema num elemento interno o tornaria uma nova raiz de
-`@scope`.
+O CSS do gerador não estiliza elemento nenhum sem classe do pacote (opção `explicit`,
+padrão). Seletor de tag vira classe de elemento (`button` → `el-button`), e seletor sem
+classe (`*`, `[type=button]`) exige o carimbo genérico `stamp`. No modo `stamped` cada
+elemento também leva a classe do tema.
+
+O runtime põe essas classes em todo elemento que ele mesmo cria, nesta ordem (a canônica do
+gerador, que o `[class]` do CSS compara):
+
+1. `stamp`;
+2. a classe do tema da raiz mais próxima, só no modo `stamped` (no `native` ela tornaria o
+   elemento uma nova raiz de `@scope`);
+3. a classe de elemento da tag, se o Bootstrap estiliza a tag.
+
+Isso vale para `createElement`, `className`, `innerHTML` dos ícones, o template do
+tooltip/popover e o DOM do vanilla-calendar-pro. Este último é carimbado por um
+MutationObserver enquanto o datepicker existir.
+
+A tabela tag → classe (`gen/runtime/elements.ts`) é gerada pelo transformador: são as tags que
+o `bootstrap.css` estiliza, menos `html`/`body`, pela mesma regra do gerador. Ela importa
+`elButton`, `elSvg`… do módulo de nomes. Com `names.js` de um build com `explicit: false`
+esses exports não existem, e o bundler para com "No matching export". O `names-global` funciona
+nos dois casos.
+
+A marcação que o usuário escreve é responsabilidade dele: a raiz (`stamp darklyTheme vars
+body`) e cada elemento, com as classes do pacote na mesma ordem. Isso inclui o conteúdo HTML
+que ele passa ao tooltip/popover e o valor de classe do Toggler.
 
 ### Trava de rolagem: `scrollLock`
 
@@ -204,7 +222,7 @@ Testes no Chromium, por configuração:
 
   Cada cenário diz quantos passos mudaram o estado e quantos tipos de elemento o JS criou. Um
   fixture que não exercita nada falha.
-- elementos criados pelo runtime: carimbo certo (stamped) ou nenhum (native);
+- elementos criados pelo runtime: exatamente `stamp`, tema (só stamped) e classe de elemento, nessa ordem;
 - dois temas e um tema aninhado: tooltip, popover e menu (`container: true`) na raiz certa, com
   as cores do tema dela;
 - `scrollLock`: padrão sem efeito, `true`, seletor, contagem com dois diálogos;

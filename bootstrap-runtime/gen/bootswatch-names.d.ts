@@ -272,4 +272,110 @@ declare module '#bootswatch-names' {
 	export const xlDownDialogFullscreen: string
 	/** `xl:drawer` */
 	export const xlDrawer: string
+	/** `<a>` */
+	export const elA: string
+	/** `<abbr>` */
+	export const elAbbr: string
+	/** `<address>` */
+	export const elAddress: string
+	/** `<b>` */
+	export const elB: string
+	/** `<blockquote>` */
+	export const elBlockquote: string
+	/** `<button>` */
+	export const elButton: string
+	/** `<caption>` */
+	export const elCaption: string
+	/** `<code>` */
+	export const elCode: string
+	/** `<dd>` */
+	export const elDd: string
+	/** `<details>` */
+	export const elDetails: string
+	/** `<dl>` */
+	export const elDl: string
+	/** `<dt>` */
+	export const elDt: string
+	/** `<fieldset>` */
+	export const elFieldset: string
+	/** `<figure>` */
+	export const elFigure: string
+	/** `<h1>` */
+	export const elH1: string
+	/** `<h2>` */
+	export const elH2: string
+	/** `<h3>` */
+	export const elH3: string
+	/** `<h4>` */
+	export const elH4: string
+	/** `<h5>` */
+	export const elH5: string
+	/** `<h6>` */
+	export const elH6: string
+	/** `<hr>` */
+	export const elHr: string
+	/** `<iframe>` */
+	export const elIframe: string
+	/** `<img>` */
+	export const elImg: string
+	/** `<input>` */
+	export const elInput: string
+	/** `<kbd>` */
+	export const elKbd: string
+	/** `<label>` */
+	export const elLabel: string
+	/** `<legend>` */
+	export const elLegend: string
+	/** `<li>` */
+	export const elLi: string
+	/** `<mark>` */
+	export const elMark: string
+	/** `<ol>` */
+	export const elOl: string
+	/** `<optgroup>` */
+	export const elOptgroup: string
+	/** `<output>` */
+	export const elOutput: string
+	/** `<p>` */
+	export const elP: string
+	/** `<pre>` */
+	export const elPre: string
+	/** `<progress>` */
+	export const elProgress: string
+	/** `<samp>` */
+	export const elSamp: string
+	/** `<select>` */
+	export const elSelect: string
+	/** `<small>` */
+	export const elSmall: string
+	/** `<strong>` */
+	export const elStrong: string
+	/** `<sub>` */
+	export const elSub: string
+	/** `<summary>` */
+	export const elSummary: string
+	/** `<sup>` */
+	export const elSup: string
+	/** `<svg>` */
+	export const elSvg: string
+	/** `<table>` */
+	export const elTable: string
+	/** `<tbody>` */
+	export const elTbody: string
+	/** `<td>` */
+	export const elTd: string
+	/** `<textarea>` */
+	export const elTextarea: string
+	/** `<tfoot>` */
+	export const elTfoot: string
+	/** `<th>` */
+	export const elTh: string
+	/** `<thead>` */
+	export const elThead: string
+	/** `<tr>` */
+	export const elTr: string
+	/** `<ul>` */
+	export const elUl: string
+	/** `<video>` */
+	export const elVideo: string
 }

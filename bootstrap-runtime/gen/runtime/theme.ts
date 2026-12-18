@@ -2,28 +2,48 @@
  * Raiz do tema e carimbo.
  *
  * Raiz do tema = ancestral mais próximo com a classe `vars` do módulo de nomes (junto da
- * classe do tema). Com temas aninhados, é a de dentro. No modo `stamped` cada elemento
- * estilizado precisa de duas classes: o carimbo genérico (`stamp`, da base comum a todos
- * os temas) e a classe do tema. O runtime carimba só o que ele mesmo cria.
+ * classe do tema). Com temas aninhados, é a de dentro.
  *
- * Escrito à mão; o transformador copia para `gen/runtime/`.
+ * Carimbo: o CSS do gerador não estiliza elemento sem classe do pacote (modo `explicit`,
+ * padrão). Todo elemento que o runtime cria leva, nesta ordem (a canônica do gerador, que
+ * `[class]` compara):
+ *   - o carimbo genérico `stamp`;
+ *   - a classe do tema da raiz, só no modo `stamped`;
+ *   - a classe de elemento da tag (`button` → `el-button`), se o Bootstrap estiliza a tag.
+ * A marcação do usuário é responsabilidade dele.
+ *
+ * Escrito à mão; o transformador copia para `gen/runtime/` (e gera `elements.ts` ao lado).
  */
 
 import { stamp as genericStamp, scope, themeClasses, vars } from '#bootswatch-names'
 
+import { ELEMENT_CLASSES } from './elements.js'
 import { sel } from './names.js'
 
 const THEMES = new Set<string>(themeClasses)
+const ELEMENTS = new Set<string>(ELEMENT_CLASSES.values())
 const stamped = scope === 'stamped'
 if (stamped && !genericStamp)
 	throw new Error('bootstrap-runtime: módulo de nomes no modo stamped sem o carimbo `stamp`')
-/** As classes de carimbo: a genérica e as de tema (as que `setClassName` preserva). */
-const isStampClass = (name: string): boolean => name === genericStamp || THEMES.has(name)
+/** Há o que carimbar: o carimbo genérico existe (modo `stamped` ou `explicit`). */
+const marking = Boolean(genericStamp) || ELEMENT_CLASSES.size > 0
 
-/** As classes que um elemento sob a raiz `root` precisa no modo `stamped`. */
-const stampsOf = (root: Element | null): string[] => {
-	const name = themeClass(root)
-	return name && genericStamp ? [genericStamp, name] : []
+/** As classes de carimbo (as que `setClassName` preserva). */
+const isStampClass = (name: string): boolean =>
+	name === genericStamp || THEMES.has(name) || ELEMENTS.has(name)
+
+/**
+ * As classes que `element` precisa, com `theme` = a classe do tema da raiz. No modo
+ * `stamped` sem raiz, nenhuma: não há tema a carimbar.
+ */
+const stampsOf = (element: Element, theme: string | null): string[] => {
+	if (stamped && !theme) return []
+	const out: string[] = []
+	if (genericStamp) out.push(genericStamp)
+	if (stamped && theme) out.push(theme)
+	const el = ELEMENT_CLASSES.get(element.localName)
+	if (el) out.push(el)
+	return out
 }
 
 /** Põe as classes que faltam (`add` de classe presente ainda gera registro de mutação). */
@@ -51,22 +71,27 @@ export const themeClass = (root: Element | null): string | null => {
 	return null
 }
 
+/** A classe do tema que `ref` herda; só o modo `stamped` precisa dela. */
+const themeOf = (ref: Element | null | undefined): string | null =>
+	stamped ? themeClass(themeRoot(ref)) : null
+
 /**
- * Modo `stamped`: põe em `element` o carimbo genérico e a classe do tema da raiz de `ref`
- * (o elemento do componente). No modo `native` não faz nada: a classe do tema num
- * elemento interno o tornaria uma nova raiz de `@scope`.
+ * Carimba `element` (criado pelo runtime) com as classes de que ele precisa sob a raiz de
+ * `ref` (o elemento do componente). A classe do tema só no modo `stamped`: no `native`
+ * ela tornaria o elemento uma nova raiz de `@scope`.
  */
 export const stamp = <T extends Element>(element: T, ref: Element | null | undefined): T => {
-	if (stamped) addMissing(element, stampsOf(themeRoot(ref)))
+	if (marking) addMissing(element, stampsOf(element, themeOf(ref)))
 	return element
 }
 
 /** Carimba `element` e todos os descendentes (template, DOM de biblioteca). */
 export const stampTree = (element: Element, ref: Element | null | undefined): void => {
-	if (!stamped) return
-	const names = stampsOf(themeRoot(ref))
-	if (!names.length) return
-	for (const el of [element, ...element.querySelectorAll('*')]) addMissing(el, names)
+	if (!marking) return
+	const theme = themeOf(ref)
+	if (stamped && !theme) return
+	for (const el of [element, ...element.querySelectorAll('*')])
+		addMissing(el, stampsOf(el, theme))
 }
 
 /** `document.createElement` com o carimbo do tema de `ref`. */
@@ -82,12 +107,12 @@ export const setInnerHTML = (
 	ref: Element | null | undefined,
 ): void => {
 	element.innerHTML = html
-	if (stamped) for (const child of element.querySelectorAll('*')) stamp(child, ref)
+	if (marking) for (const child of element.querySelectorAll('*')) stamp(child, ref)
 }
 
 /** `element.className = value` sem perder os carimbos. */
 export const setClassName = (element: Element, value: string): void => {
-	const kept = stamped ? [...element.classList].filter(isStampClass) : []
+	const kept = marking ? [...element.classList].filter(isStampClass) : []
 	element.className = value
 	if (kept.length) element.classList.add(...kept)
 }
@@ -126,11 +151,11 @@ export const floatingContainer = (
 const stampObservers = new WeakMap<Element, MutationObserver>()
 
 /**
- * Modo `stamped`: carimba `element` e tudo que aparecer dentro dele depois (DOM de uma
- * biblioteca, como o calendário do datepicker). `stopStamping` desliga.
+ * Carimba `element` e tudo que aparecer dentro dele depois (DOM de uma biblioteca, como o
+ * calendário do datepicker). `stopStamping` desliga.
  */
 export const keepStamped = (element: Element, ref: Element | null | undefined): void => {
-	if (!stamped || stampObservers.has(element)) return
+	if (!marking || stampObservers.has(element)) return
 	stampTree(element, ref)
 	// A biblioteca também troca `className` (o vanilla-calendar-pro põe `vc` no próprio
 	// contêiner): observa `class` e repõe o carimbo. Pôr a classe dispara outro registro,

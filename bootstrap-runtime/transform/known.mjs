@@ -13,22 +13,40 @@ import selectorParser from 'postcss-selector-parser'
 
 const require = createRequire(import.meta.url)
 
+/**
+ * Igual ao gerador (`next/src/transform.mjs`, `inSelectorContext`): uma tag dentro de
+ * `:is()`/`:where()`/`:not()`/`:has()` é seletor; dentro de outro pseudo (`:lang(en)`), não.
+ */
+const SELECTOR_PSEUDOS = new Set([':is', ':where', ':not', ':has', ':matches'])
+/** `html`/`body` viram a classe `body` da raiz, não classe de elemento (gerador: `ROOT_TAGS`). */
+const ROOT_TAGS = new Set(['html', 'body'])
+const inSelectorContext = (node) => {
+	for (let p = node.parent; p; p = p.parent)
+		if (p.type === 'pseudo' && !SELECTOR_PSEUDOS.has(p.value.toLowerCase())) return false
+	return true
+}
+
 export function knownNames() {
 	const cssPath = require.resolve('bootstrap/dist/css/bootstrap.css')
 	const root = postcss.parse(readFileSync(cssPath, 'utf8'))
 	const classes = new Set()
 	const vars = new Set()
+	const tags = new Set()
 	const collect = selectorParser((sel) => {
 		sel.walkClasses((node) => {
 			classes.add(node.value)
 		})
+		sel.walkTags((node) => {
+			const tag = node.value.toLowerCase()
+			if (inSelectorContext(node) && !ROOT_TAGS.has(tag)) tags.add(tag)
+		})
 	})
 	root.walkRules((rule) => {
 		if (/keyframes$/.test(rule.parent?.name ?? '')) return
-		if (rule.selector.includes('.')) collect.processSync(rule.selector)
+		collect.processSync(rule.selector)
 	})
 	for (const m of root.toString().matchAll(/--bs-[A-Za-z0-9_-]+/g)) vars.add(m[0])
-	return { classes, vars, cssPath }
+	return { classes, vars, tags, cssPath }
 }
 
 /**
@@ -61,20 +79,32 @@ export const classIdentifier = (name) => {
 	return RESERVED_WORDS.has(id) ? `${id}_` : id
 }
 
+/**
+ * Identificador do export da classe de elemento de uma tag (`button` → `elButton`), que
+ * o gerador põe em `names.js` no modo `explicit` (padrão).
+ */
+export const elementIdentifier = (tag) => toIdentifier(`el-${tag}`)
+
 /** Identificador do export de uma custom property em `names.js` (`$carouselInterval`). */
 export const varIdentifier = (name) => `$${toIdentifier(name.replace(/^--bs-/, ''))}`
 
 /**
- * Identificadores que colidem entre classes, ou com os exports fixos e os `<tema>Theme`
- * (o gerador desambigua com `_` pela ordem).
+ * Identificadores que colidem entre classes, ou com os exports fixos, os `<tema>Theme` e
+ * as classes de elemento (o gerador desambigua com `_` pela ordem).
  * O runtime se recusa a usar qualquer um deles.
  */
-export function collidingIdentifiers(classes) {
+export function collidingIdentifiers(classes, tags = []) {
 	const seen = new Map()
 	const bad = new Set()
+	const elements = new Set([...tags].map(elementIdentifier))
 	for (const c of classes) {
 		const id = classIdentifier(c)
-		if (FIXED_EXPORTS.has(id) || /Theme$/.test(id) || (seen.has(id) && seen.get(id) !== c))
+		if (
+			FIXED_EXPORTS.has(id) ||
+			elements.has(id) ||
+			/Theme$/.test(id) ||
+			(seen.has(id) && seen.get(id) !== c)
+		)
 			bad.add(id)
 		seen.set(id, c)
 	}
