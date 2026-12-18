@@ -188,6 +188,35 @@ export const PATCHES = [
 		],
 	},
 
+	// ---- shadow DOM ----------------------------------------------------------------------
+	{
+		file: 'dom/selector-engine.ts',
+		why: '`data-bs-target` resolvido no nó raiz do gatilho: dentro de um shadow root o `document` não acha o alvo',
+		edits: [
+			[
+				'const SelectorEngine = {',
+				'/** O alvo de um gatilho: no shadow root dele, se houver; senão, no documento (como o original). */\n' +
+					'const findTargets = (element: Element, selector: string): HTMLElement[] => {\n' +
+					'  const root = element.getRootNode()\n' +
+					'  return root instanceof ShadowRoot ? [...root.querySelectorAll<HTMLElement>(selector)] : SelectorEngine.find(selector)\n' +
+					'}\n\n' +
+					'const SelectorEngine = {',
+			],
+			[
+				'      return SelectorEngine.findOne(selector) ? selector : null',
+				'      return findTargets(element, selector).length ? selector : null',
+			],
+			[
+				'    return selector ? SelectorEngine.findOne(selector) : null',
+				'    return selector ? findTargets(element, selector)[0] ?? null : null',
+			],
+			[
+				'    return selector ? SelectorEngine.find(selector) : []',
+				'    return selector ? findTargets(element, selector) : []',
+			],
+		],
+	},
+
 	// ---- data API explícita: raiz por parâmetro ------------------------------------------
 	{
 		file: 'util/component-functions.ts',

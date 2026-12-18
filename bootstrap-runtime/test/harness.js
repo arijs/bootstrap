@@ -116,6 +116,8 @@
 		'popover',
 		'disabled',
 		'tabindex',
+		// lado escolhido pelo floating-ui (tooltip, popover, menu, submenu)
+		'data-bs-placement',
 	]
 	const node = (el) => {
 		const cs = getComputedStyle(el)

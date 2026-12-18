@@ -32,6 +32,12 @@ const getSelector = (element: Element): string | null => {
   return selector ? selector.split(',').map(sel => parseSelector(sel)).join(',') : null
 }
 
+/** O alvo de um gatilho: no shadow root dele, se houver; senão, no documento (como o original). */
+const findTargets = (element: Element, selector: string): HTMLElement[] => {
+  const root = element.getRootNode()
+  return root instanceof ShadowRoot ? [...root.querySelectorAll<HTMLElement>(selector)] : SelectorEngine.find(selector)
+}
+
 const SelectorEngine = {
   find<T extends Element = HTMLElement>(selector: string, element: ParentNode = document.documentElement): T[] {
     return [...Element.prototype.querySelectorAll.call(element as Element, selector)] as T[]
@@ -89,7 +95,7 @@ const SelectorEngine = {
     const selector = getSelector(element)
 
     if (selector) {
-      return SelectorEngine.findOne(selector) ? selector : null
+      return findTargets(element, selector).length ? selector : null
     }
 
     return null
@@ -98,13 +104,13 @@ const SelectorEngine = {
   getElementFromSelector(element: Element): HTMLElement | null {
     const selector = getSelector(element)
 
-    return selector ? SelectorEngine.findOne(selector) : null
+    return selector ? findTargets(element, selector)[0] ?? null : null
   },
 
   getMultipleElementsFromSelector(element: Element): HTMLElement[] {
     const selector = getSelector(element)
 
-    return selector ? SelectorEngine.find(selector) : []
+    return selector ? findTargets(element, selector) : []
   }
 }
 

@@ -2,11 +2,13 @@
  * Testes no Chromium (Playwright), para cada configuração de `prepare.mjs`:
  *
  * 1. cenários de `scenarios.mjs` comparados com o Bootstrap 6 original;
- * 2. elementos criados pelo runtime: carimbo do tema (stamped) / nenhum (native);
+ * 2. elementos criados pelo runtime: `stamp`, tema (só stamped) e classe de elemento, nessa ordem;
  * 3. dois temas e um tema aninhado: tooltip, popover e menu usam o tema de dentro;
  * 4. trava de rolagem explícita (`scrollLock`);
  * 5. `enableDataApi(raiz)`: só a raiz, idempotente; importar não registra nada;
- * 6. tooltip fora de qualquer tema: erro claro.
+ * 6. tooltip fora de qualquer tema: erro claro;
+ * 7. `extra.mjs`: barra de rolagem, ajuste do iOS, shadow DOM, `data-bs-hash` com duas raízes e
+ *    tag estilizada só pelo tema.
  */
 
 import { createReadStream, existsSync, readFileSync } from 'node:fs'
@@ -17,6 +19,8 @@ import path from 'node:path'
 // `require`, não `import`: acha o Playwright instalado no sistema (NODE_PATH/global) além
 // do node_modules local. Os testes não fixam versão do Playwright nem do Chromium.
 const { chromium } = createRequire(import.meta.url)('playwright')
+
+import { EXTRA_TESTS } from './extra.mjs'
 
 import { CACHE, ROOT, THEMES } from './prepare.mjs'
 import { SCENARIOS } from './scenarios.mjs'
@@ -71,8 +75,8 @@ const HARNESS = '<script src="/test/harness.js"></script>'
 const OUTSIDE = '<button type="button" id="outside" data-t="out">fora</button>'
 
 /** Página do Bootstrap original. */
-function referencePage(markup) {
-	return register(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+function referencePage(markup, { dir = 'ltr' } = {}) {
+	return register(`<!doctype html><html lang="pt-BR" dir="${dir}"><head><meta charset="utf-8">
 <link rel="stylesheet" href="/node_modules/bootstrap/dist/css/bootstrap.css"></head><body>
 <div id="t">${markup}</div>${OUTSIDE}
 ${HARNESS}<script>H.prepare(document.body)</script>
@@ -101,10 +105,11 @@ function runtimePage(
 		themes = [theme],
 		enable = 'BSR.enableDataApi()',
 		runtime = 'runtime.js',
+		dir = 'ltr',
 	} = {},
 ) {
 	const names = loadNames(config)
-	return register(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+	return register(`<!doctype html><html lang="pt-BR" dir="${dir}"><head><meta charset="utf-8">
 ${styles(config, themes)}
 <style>body { margin: 0 }</style></head><body>
 ${body}
@@ -134,8 +139,18 @@ function unknownClasses(html, names) {
 	return [...out]
 }
 
-async function open(browser, url) {
-	const page = await browser.newPage({ viewport: { width: 1000, height: 700 } })
+/**
+ * Abre `url` num contexto próprio. `touch`: tela de toque (o Bootstrap liga o swipe e o
+ * ajuste de toque do iOS); `init`: script que roda antes da página.
+ */
+async function open(browser, url, { touch = false, init = null } = {}) {
+	const context = await browser.newContext({
+		viewport: { width: 1000, height: 700 },
+		hasTouch: touch,
+	})
+	if (init) await context.addInitScript(init)
+	const page = await context.newPage()
+	page.on('close', () => context.close().catch(() => {}))
 	const errors = []
 	const consoleLines = []
 	page.on('pageerror', (e) => errors.push(e.message))
@@ -164,12 +179,80 @@ async function step(page, s) {
 	else if (s.move) await page.mouse.move(...s.move)
 	else if (s.clickAt) await page.mouse.click(...s.clickAt)
 	else if (s.viewport) await page.setViewportSize({ width: s.viewport[0], height: s.viewport[1] })
+	else if (s.swipe) await swipe(page, at(s.swipe[0]), s.swipe[1])
+	else if (s.drag) await drag(page, at(s.drag[0]), s.drag[1])
+	else if (s.until)
+		await page.waitForFunction(
+			(code) => {
+				const $ = (t) => document.querySelector(`[data-t="${t}"]`)
+				return new Function('B', '$', `return (${code})`)(window.B, $)
+			},
+			s.until,
+			{ timeout: 10000, polling: 'raf' },
+		)
 	else if (s.js)
 		await page.evaluate((code) => {
 			const $ = (t) => document.querySelector(`[data-t="${t}"]`)
 			return new Function('B', '$', code)(window.B, $)
 		}, s.js)
 	await page.evaluate((ms) => H.settle(ms), s.wait ?? 50)
+}
+
+/**
+ * Gesto de toque horizontal de `dx` px no meio do elemento: pointerdown/move/up com
+ * `pointerType: 'touch'`, como o navegador gera num toque (o Swipe do Bootstrap ouve
+ * pointer events quando existem).
+ */
+async function swipe(page, selector, dx) {
+	await page.evaluate(
+		async ({ selector, dx }) => {
+			const el = document.querySelector(selector)
+			const r = el.getBoundingClientRect()
+			const y = r.top + r.height / 2
+			const x0 = r.left + r.width / 2 - dx / 2
+			const fire = (type, x) =>
+				el.dispatchEvent(
+					new PointerEvent(type, {
+						bubbles: true,
+						cancelable: true,
+						pointerId: 7,
+						pointerType: 'touch',
+						isPrimary: true,
+						clientX: x,
+						clientY: y,
+					}),
+				)
+			fire('pointerdown', x0)
+			for (let i = 1; i <= 5; i++) {
+				fire('pointermove', x0 + (dx * i) / 5)
+				await new Promise((r) => requestAnimationFrame(r))
+			}
+			fire('pointerup', x0 + dx)
+		},
+		{ selector, dx },
+	)
+}
+
+/**
+ * Rolagem horizontal de `dx` px no elemento, por um gesto sintetizado pelo Chromium (CDP).
+ * O carousel do Bootstrap 6 não move slides por toque: quem rola é o navegador, e ele
+ * sincroniza o slide ativo pela rolagem. O gesto de origem `touch` não rola um elemento
+ * interno no Chromium headless; o de origem `mouse` (roda) rola, e é o que se usa aqui. O
+ * toque em si (o `pointerdown`, que para o autoplay) vem do passo `swipe`.
+ */
+async function drag(page, selector, dx) {
+	const box = await page.locator(selector).boundingBox()
+	const cdp = await page.context().newCDPSession(page)
+	await cdp.send('Input.synthesizeScrollGesture', {
+		x: Math.round(box.x + box.width / 2),
+		y: Math.round(box.y + box.height / 2),
+		xDistance: dx,
+		yDistance: 0,
+		gestureSourceType: 'mouse',
+		speed: 800,
+		preventFling: true,
+	})
+	await cdp.detach()
 }
 
 /** Primeiras diferenças entre dois retratos, como caminhos legíveis. */
@@ -195,13 +278,31 @@ export async function runBrowser({ configs, report }) {
 	const server = await serve()
 	const base = `http://127.0.0.1:${server.address().port}`
 	const browser = await chromium.launch()
+	// Barras de rolagem de verdade: o Playwright esconde por padrão (`--hide-scrollbars`),
+	// e aí não há largura de barra a compensar.
+	const scrollbarBrowser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
+	const ctx = {
+		browser,
+		scrollbarBrowser,
+		base,
+		open,
+		step,
+		referencePage,
+		runtimePage,
+		rootTag,
+		loadNames,
+	}
 	try {
 		// referência: uma vez por cenário
 		const reference = new Map()
 		for (const sc of SCENARIOS) {
 			let opened
 			try {
-				opened = await open(browser, base + referencePage(sc.html))
+				opened = await open(
+					browser,
+					base + referencePage(sc.html, { dir: sc.dir }) + (sc.hash ?? ''),
+					{ touch: sc.touch },
+				)
 			} catch (e) {
 				reference.set(sc.name, { snaps: [], errors: [], failed: e.message })
 				continue
@@ -258,8 +359,10 @@ export async function runBrowser({ configs, report }) {
 								rootTag(names, 'bootstrap', `<div id="t">${sc.html}</div>`, {
 									id: 'root',
 								}) + OUTSIDE,
-								{ runtime },
-							),
+								{ runtime, dir: sc.dir },
+							) +
+							(sc.hash ?? ''),
+						{ touch: sc.touch },
 					)
 				} catch (e) {
 					report.fail(test, e.message)
@@ -321,11 +424,14 @@ export async function runBrowser({ configs, report }) {
 				await guarded(`${config} · ${label}`, report, () =>
 					fn(browser, base, config, report),
 				)
+			for (const [label, fn] of EXTRA_TESTS)
+				await guarded(`${config} · ${label}`, report, () => fn(ctx, config, report))
 		}
 		await guarded('ESM sem efeito colateral', report, () =>
 			noSideEffectsTest(browser, base, configs[0], report),
 		)
 	} finally {
+		await scrollbarBrowser.close()
 		await browser.close()
 		server.close()
 	}

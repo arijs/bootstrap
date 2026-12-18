@@ -27,7 +27,7 @@ export const CACHE = path.join(ROOT, 'test', '.cache')
 export const NEXT = path.resolve(
 	process.env.BOOTSWATCH_NEXT ?? path.join(ROOT, '..', '..', 'bootswatch-solid', 'next'),
 )
-export const THEMES = ['bootstrap', 'darkly', 'flatly']
+export const THEMES = ['bootstrap', 'darkly', 'flatly', 'litera']
 
 /** FNV-1a em base 36: hash próprio, bem diferente do padrão do gerador. */
 const fnv = (text) => {

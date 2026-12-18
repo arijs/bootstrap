@@ -71,7 +71,7 @@ const RESERVED_WORDS = new Set(
 )
 
 /** Exports fixos de `names.js`, que vêm antes das classes (uma classe igual ganharia `_`). */
-const FIXED_EXPORTS = new Set(['scope', 'themeClasses', 'stamp', 'vars', 'body'])
+const FIXED_EXPORTS = new Set(['scope', 'themeClasses', 'stamp', 'elements', 'vars', 'body'])
 
 /** Identificador do export de uma classe em `names.js` (`.switch` → `switch_`). */
 export const classIdentifier = (name) => {

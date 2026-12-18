@@ -6,8 +6,31 @@
  * dar igual.
  *
  * Passos: { click }, { clickAt: [x, y] }, { hover }, { focus }, { type: [t, texto] }, { press }, { move: [x, y] },
- * { viewport: [largura, altura] }, { js } (código com `B` = API dos componentes e `$` = elemento por data-t), { wait }.
+ * { viewport: [largura, altura] }, { js } (código com `B` = API dos componentes e `$` = elemento por data-t), { wait },
+ * { until } (expressão JS com `B`, `$` e `H`: espera ficar verdadeira), { swipe: [t, dx] } (pointer events
+ * de toque), { drag: [t, dx] } (rolagem sintetizada pelo Chromium; ver `drag` em browser.mjs).
+ *
+ * Opções do cenário (valem nas duas páginas): `dir: 'rtl'` no `<html>`, `hash` na URL, `touch` (tela
+ * de toque).
  */
+
+/** O slide `t` está ativo. */
+const active = (t) => `$('${t}').classList.contains(H.name('active'))`
+
+const carousel = (
+	id,
+	attrs = '',
+) => `<div id="${id}" class="carousel" ${attrs} data-t="car"><div class="carousel-inner" data-t="vp">
+		<div class="carousel-item active" data-t="i1">Um</div><div class="carousel-item" data-t="i2">Dois</div><div class="carousel-item" data-t="i3">Três</div></div>
+	<button type="button" class="btn" data-bs-target="#${id}" data-bs-slide="prev" data-t="prev"><span class="carousel-icon-prev"></span></button>
+	<button type="button" class="btn" data-bs-target="#${id}" data-bs-slide="next" data-t="next"><span class="carousel-icon-next"></span></button></div>`
+
+const drawer = (
+	id,
+) => `<button type="button" class="btn" data-bs-toggle="drawer" data-bs-target="#${id}" data-t="tg">Gaveta</button>
+	<dialog class="drawer drawer-start" id="${id}" aria-labelledby="${id}t" data-t="o">
+		<div class="drawer-header" data-t="oh"><h2 id="${id}t">Gaveta</h2></div><div class="drawer-body" data-t="ob">Conteúdo</div>
+	</dialog>`
 
 export const SCENARIOS = [
 	{
@@ -175,4 +198,93 @@ export const SCENARIOS = [
 				<div id="s1" style="height: 300px">Um</div><div id="s2" style="height: 300px">Dois</div></div>`,
 		steps: [{ wait: 200 }, { js: "$('box').scrollTop = 350" }, { wait: 400 }],
 	},
+	// ---- RTL ---------------------------------------------------------------------------
+	{
+		name: 'RTL: tooltip "right" vai para a esquerda, submenu abre à esquerda',
+		dir: 'rtl',
+		html: `<button type="button" class="btn m-5" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Dica" data-t="b">Dica</button>
+			<div class="d-inline-block"><button type="button" class="btn" data-bs-toggle="menu" aria-expanded="false" data-t="tg">Menu</button>
+				<div class="menu" data-t="m"><button type="button" class="menu-item">Ação</button>
+					<div class="submenu"><button type="button" class="menu-item" data-t="sub">Mais</button>
+						<div class="menu" data-t="sm"><button type="button" class="menu-item">Sub</button></div></div></div></div>`,
+		steps: [
+			{ hover: 'b' },
+			{ move: [5, 690] },
+			{ click: 'tg' },
+			{ click: 'sub' },
+			{ press: 'Escape' },
+		],
+	},
+	{
+		name: 'RTL: drawer-start fecha deslizando para a direita (toque)',
+		dir: 'rtl',
+		touch: true,
+		html: drawer('dr'),
+		steps: [{ click: 'tg' }, { swipe: ['oh', -120] }, { swipe: ['oh', 120] }],
+	},
+	// ---- toque -------------------------------------------------------------------------
+	{
+		name: 'drawer: fecha deslizando para a esquerda (toque)',
+		touch: true,
+		html: drawer('dl'),
+		steps: [{ click: 'tg' }, { swipe: ['oh', 120] }, { swipe: ['oh', -120] }],
+	},
+	{
+		name: 'carousel: toque no trilho para o autoplay; rolar troca o slide',
+		touch: true,
+		html: `<div class="m-5">${carousel('cd', 'data-bs-autoplay="true" data-bs-interval="60000"')}</div>`,
+		steps: [
+			{ swipe: ['vp', -300] },
+			{ drag: ['vp', -700] },
+			{ until: active('i2') },
+			{ wait: 300 },
+		],
+	},
+	// ---- autoplay ----------------------------------------------------------------------
+	{
+		name: 'carousel: autoplay (data-bs-autoplay)',
+		// longe do canto: o ponteiro do Playwright fica em (0, 0), e o hover pausa
+		html: `<div class="m-5">${carousel('ca', 'data-bs-autoplay="true" data-bs-interval="900"')}</div>`,
+		steps: [{ until: active('i2') }, { until: active('i3') }],
+	},
+	// ---- data-bs-hash ------------------------------------------------------------------
+	{
+		name: 'data-bs-hash: collapse aberto pela URL, aba pelo hashchange',
+		hash: '#hc',
+		html: `<button type="button" class="btn" data-bs-toggle="collapse" data-bs-target="#hc" aria-expanded="false" data-t="tg">Abrir</button>
+			<div class="collapse" id="hc" data-bs-hash data-t="c"><div class="p-3 border">Conteúdo</div></div>
+			<nav class="nav nav-tabs" role="tablist">
+				<button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#hp1" role="tab" aria-selected="true" data-t="t1">Um</button>
+				<button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#hp2" role="tab" aria-selected="false" data-t="t2">Dois</button></nav>
+			<div class="tab-content"><div class="tab-pane active show" id="hp1" role="tabpanel" data-t="p1">Um</div>
+				<div class="tab-pane" id="hp2" role="tabpanel" data-bs-hash data-t="p2">Dois</div></div>`,
+		steps: [{ js: "location.hash = '#hp2'", wait: 400 }],
+	},
+	// ---- combobox com vários valores ---------------------------------------------------
+	{
+		name: 'combobox múltiplo: chips, remover chip',
+		html: `<div class="form-control combobox-control" data-bs-toggle="combobox" data-bs-multiple="true" data-t="cb">
+				<input type="text" class="form-ghost" aria-label="Frutas" data-t="in"></div>
+			<div class="menu" data-t="m"><button type="button" class="menu-item" data-bs-value="a" data-t="ia">Maçã</button>
+				<button type="button" class="menu-item" data-bs-value="b" data-t="ib">Banana</button>
+				<button type="button" class="menu-item" data-bs-value="c">Caju</button></div>`,
+		steps: [
+			{ click: 'in' },
+			{ click: 'ia' },
+			{ click: 'ib' },
+			{ js: "$('cb').querySelector(H.sel('.chip-dismiss')).click()" },
+			{ press: 'Escape' },
+		],
+	},
+	// ---- datepicker: intervalo ---------------------------------------------------------
+	{
+		name: 'datepicker: intervalo (multiple-ranged), em linha',
+		html: '<div data-bs-toggle="datepicker" data-bs-inline="true" data-bs-selection-mode="multiple-ranged" data-t="dp"></div>',
+		steps: [{ wait: 300 }, { js: DAY(9) }, { js: DAY(13) }],
+	},
 ]
+
+/** Clica o dia `n` (a partir de 0) do mês mostrado: independe da data de hoje. */
+function DAY(n) {
+	return `$('dp').querySelectorAll('[data-vc-date-month="current"] button')[${n}].click()`
+}

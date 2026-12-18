@@ -65,18 +65,12 @@ export async function runStatic({ configs, runtimeClasses, report }) {
 			if (mod[id] === undefined) problems.push(`names.js sem ${id} (var "${source}")`)
 			else if (mod[id] !== names.vars[source])
 				problems.push(`${id} = ${mod[id]}, names.json diz ${names.vars[source]}`)
-		for (const id of ['scope', 'themeClasses', 'stamp', 'vars'])
+		for (const id of ['scope', 'themeClasses', 'stamp', 'elements', 'vars'])
 			if (!(id in mod)) problems.push(`names.js sem ${id}`)
 		if (mod.scope === 'stamped' && !mod.stamp) problems.push('modo stamped sem stamp')
-		for (const [id, tag] of Object.entries(used.elements))
-			if (mod[id] !== names.elements?.[tag])
-				problems.push(
-					`${id} = ${mod[id]}, names.json diz ${names.elements?.[tag]} (<${tag}>)`,
-				)
-		const count =
-			Object.keys(used.classes).length +
-			Object.keys(used.vars).length +
-			Object.keys(used.elements).length
+		if (JSON.stringify(mod.elements) !== JSON.stringify(names.elements ?? {}))
+			problems.push('elements de names.js difere de names.json')
+		const count = Object.keys(used.classes).length + Object.keys(used.vars).length
 		const test = `${config} · os ${count} nomes que o runtime importa existem em names.js`
 		if (problems.length) report.fail(test, problems.slice(0, 10).join('\n    '))
 		else report.pass(test)

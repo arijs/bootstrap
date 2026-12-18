@@ -21,7 +21,7 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 import { wrapDataApi, writeIndex } from '../transform/data-api.mjs'
-import { elementIdentifier, knownNames } from '../transform/known.mjs'
+import { knownNames } from '../transform/known.mjs'
 import { applyPatches, PATCHES } from '../transform/patches.mjs'
 import { rewriteFile } from '../transform/rewrite.mjs'
 
@@ -115,8 +115,6 @@ function main() {
 	}
 	writeFileSync(path.join(GEN, 'index.ts'), writeIndex(patched.get('index.ts'), withDataApi))
 	cpSync(path.join(ROOT, 'src', 'runtime'), path.join(GEN, 'runtime'), { recursive: true })
-	const elements = [...known.tags].sort().map((tag) => [elementIdentifier(tag), tag])
-	writeFileSync(path.join(GEN, 'runtime', 'elements.ts'), elementsModule(elements))
 
 	const sorted = [...used].sort(([a], [b]) => (a < b ? -1 : 1))
 	writeFileSync(
@@ -126,7 +124,6 @@ function main() {
 				bootstrap: VERSION,
 				classes: Object.fromEntries(sorted.filter(([id]) => !id.startsWith('$'))),
 				vars: Object.fromEntries(sorted.filter(([id]) => id.startsWith('$'))),
-				elements: Object.fromEntries(elements),
 			},
 			null,
 			'\t',
@@ -136,8 +133,8 @@ function main() {
 		path.join(GEN, 'js-only-classes.json'),
 		`${JSON.stringify([...jsOnly].sort(), null, '\t')}\n`,
 	)
-	writeFileSync(path.join(GEN, 'bootswatch-names.d.ts'), namesTypes(sorted, elements))
-	writeFileSync(path.join(GEN, 'names-global.ts'), namesGlobal(sorted, elements))
+	writeFileSync(path.join(GEN, 'bootswatch-names.d.ts'), namesTypes(sorted))
+	writeFileSync(path.join(GEN, 'names-global.ts'), namesGlobal(sorted))
 
 	console.log(
 		`bootstrap ${VERSION}: ${outputs.size + 1} arquivos em gen/, ${sorted.length} nomes ` +
@@ -145,39 +142,17 @@ function main() {
 	)
 }
 
-/**
- * `runtime/elements.ts`: tag → classe de elemento (`button` → `el-button` no modo
- * `explicit` do gerador), para as tags que o `bootstrap.css` estiliza. O runtime põe a
- * classe em todo elemento que ele cria.
- */
-function elementsModule(elements) {
-	return [
-		'// Gerado por bin/transform.mjs: as tags que o bootstrap.css estiliza e a classe de',
-		'// elemento de cada uma (modo `explicit` do gerador: `button` → `el-button`).',
-		`import { ${elements.map(([id]) => id).join(', ')} } from '#bootswatch-names'`,
-		'',
-		'export const ELEMENT_CLASSES: ReadonlyMap<string, string> = new Map(',
-		'\t(',
-		'\t\t[',
-		...elements.map(([id, tag]) => `\t\t\t['${tag}', ${id}],`),
-		'\t\t] as [string, string | null | undefined][]',
-		'\t).filter((e): e is [string, string] => typeof e[1] === "string"),',
-		')',
-		'',
-	].join('\n')
-}
-
 /** Tipos do módulo `#bootswatch-names`, só com o que o runtime usa. */
-function namesTypes(sorted, elements) {
+function namesTypes(sorted) {
 	return [
 		'// Gerado por bin/transform.mjs: o que o runtime importa de `#bootswatch-names`.',
 		"declare module '#bootswatch-names' {",
 		"\texport const scope: 'native' | 'stamped'",
 		'\texport const themeClasses: readonly string[]',
 		'\texport const stamp: string | null',
+		'\texport const elements: Readonly<Record<string, string>>',
 		'\texport const vars: string',
 		...sorted.map(([id, name]) => `\t/** \`${name}\` */\n\texport const ${id}: string`),
-		...elements.map(([id, tag]) => `\t/** \`<${tag}>\` */\n\texport const ${id}: string`),
 		'}',
 		'',
 	].join('\n')
@@ -187,7 +162,7 @@ function namesTypes(sorted, elements) {
  * Alternativa ao `names.js`: lê `globalThis.BOOTSWATCH_NAMES` (o `names.json` do gerador) no
  * carregamento e exporta os mesmos identificadores. O objeto tem de existir antes.
  */
-function namesGlobal(sorted, elements) {
+function namesGlobal(sorted) {
 	return [
 		'// Gerado por bin/transform.mjs. Use no lugar de `names.js` quando os nomes vierem de',
 		'// um objeto: `globalThis.BOOTSWATCH_NAMES` = o `names.json` do gerador, definido ANTES',
@@ -211,13 +186,12 @@ function namesGlobal(sorted, elements) {
 		'export const scope = names.scope',
 		'export const themeClasses = Object.values(names.themes)',
 		'export const stamp = names.stamp ?? null',
+		'export const elements: Readonly<Record<string, string>> = names.elements ?? {}',
 		'export const vars = names.root.vars',
 		...sorted.map(
 			([id, name]) =>
 				`export const ${id} = get('${id.startsWith('$') ? 'vars' : 'classes'}', '${name}')`,
 		),
-		'// classes de elemento: só existem no modo `explicit` do gerador',
-		...elements.map(([id, tag]) => `export const ${id} = names.elements?.['${tag}'] ?? null`),
 		'',
 	].join('\n')
 }

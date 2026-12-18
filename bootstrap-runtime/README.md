@@ -111,11 +111,11 @@ Isso vale para `createElement`, `className`, `innerHTML` dos ícones, o template
 tooltip/popover e o DOM do vanilla-calendar-pro. Este último é carimbado por um
 MutationObserver enquanto o datepicker existir.
 
-A tabela tag → classe (`gen/runtime/elements.ts`) é gerada pelo transformador: são as tags que
-o `bootstrap.css` estiliza, menos `html`/`body`, pela mesma regra do gerador. Ela importa
-`elButton`, `elSvg`… do módulo de nomes. Com `names.js` de um build com `explicit: false`
-esses exports não existem, e o bundler para com "No matching export". O `names-global` funciona
-nos dois casos.
+A tabela tag → classe vem do export `elements` do `names.js` (`{ button: 'el-button', … }`):
+as tags que o CSS estiliza, menos `html`/`body`. O gerador a escreve com a mesma regra que usa
+para trocar as tags por classes; o runtime não tem tabela própria. Com um build `explicit: false`
+ela é `{}` e nenhum elemento recebe classe de elemento. O `names-global` lê `elements` do
+`names.json` (ausente vale `{}`).
 
 A marcação que o usuário escreve é responsabilidade dele: a raiz (`stamp darklyTheme vars
 body`) e cada elemento, com as classes do pacote na mesma ordem. Isso inclui o conteúdo HTML
@@ -146,9 +146,10 @@ quando o Bootstrap travaria (diálogo modal; drawer com `scroll: false`).
 
 `bin/transform.mjs`, para cada `js/src/**/*.ts` do pacote `bootstrap`:
 
-1. **Ajustes ancorados** (`transform/patches.mjs`). São os 11 pontos que a regra automática não
+1. **Ajustes ancorados** (`transform/patches.mjs`). São os 12 pontos que a regra automática não
    resolve: trava de rolagem, contêineres, carimbo do template e do calendário, parâmetro de raiz
-   nas funções de `util/` e a tabela de alvos do `data-bs-dismiss`. Cada ajuste procura o trecho
+   nas funções de `util/`, a tabela de alvos do `data-bs-dismiss` e o alvo de `data-bs-target`
+   procurado no shadow root do gatilho (o original procura só no `document`). Cada ajuste procura o trecho
    original exato, que tem de aparecer uma única vez. O arquivo substituído por inteiro
    (`transform/replace/util/scroll-lock.ts`) confere o sha256 do original.
 2. **Reescrita dos nomes** (`transform/rewrite.mjs`). O tipo de cada literal sai do contexto
@@ -197,8 +198,8 @@ gerador vem de `BOOTSWATCH_NEXT`, por padrão `../../bootswatch-solid/next`. Con
 - `hashed`: modo stamped, classes e vars com hash;
 - `custom`: `@scope` com prefixo `x-` e funções de hash próprias.
 
-Cada configuração é gerada com `createGenerator(…).build()` sobre `bootstrap`, `darkly` e
-`flatly`; a página carrega `base/all.css` e os `themes/<tema>.css` que usa.
+Cada configuração é gerada com `createGenerator(…).build()` sobre `bootstrap`, `darkly`,
+`flatly` e `litera`; a página carrega `base/all.css` e os `themes/<tema>.css` que usa.
 
 Testes estáticos:
 
@@ -207,12 +208,13 @@ Testes estáticos:
   sumiu falham;
 - os nomes de `names-used.json` existem no `names.js` de cada configuração, com o valor do
   `names.json`;
+- o `elements` do `names.js` é igual ao do `names.json`;
 - `js-only-classes.json` é igual a `RUNTIME_CLASSES` do gerador;
 - cada componente puxa os mesmos componentes que no Bootstrap original.
 
 Testes no Chromium, por configuração:
 
-- 22 cenários comparados com o `bootstrap.bundle.js` original na mesma marcação. Depois de cada
+- 30 cenários comparados com o `bootstrap.bundle.js` original na mesma marcação. Depois de cada
   passo, os dois lados tiram um retrato com:
   - as classes, convertidas de volta aos nomes de origem;
   - os atributos de estado;
@@ -231,14 +233,36 @@ Testes no Chromium, por configuração:
 - quatro cenários repetidos com `names-global.js`;
 - ESM: importar `dialog.js` não registra nada; `enableDataApi()` registra.
 
-Sem teste automático:
+Testes à parte (`test/extra.mjs`), por configuração:
 
-- compensação da largura da barra de rolagem (o Chromium headless usa barras sobrepostas, de
-  largura 0);
-- o ajuste de toque do iOS;
-- shadow DOM;
-- RTL;
-- hash da URL (`data-bs-hash`);
-- carrossel com autoplay e gesto;
-- combobox múltiplo com chips;
-- datepicker em modo intervalo.
+- compensação da barra de rolagem, LTR e RTL, na página e num elemento: o `padding` do `<html>`
+  e a margem do `.fixed-top` iguais aos do original, o alvo elemento cresce do lado certo pela
+  largura da barra, tudo restaurado ao fechar. Roda num segundo Chromium sem `--hide-scrollbars`
+  (com a opção padrão do Playwright a barra tem largura 0) e falha se a barra medir 0;
+- ajuste de toque do iOS: com `ontouchstart`, os filhos da raiz do tema recebem o `mouseover`
+  vazio, os do `<body>` não, e o que sobra registrado depois de fechar é o mesmo do original;
+- shadow DOM: raiz de tema dentro de um shadow root (collapse por clique com `data-bs-target`,
+  tooltip por hover dentro da raiz, com as cores e o carimbo do tema) e gatilho num shadow root
+  dentro de uma raiz de tema do documento;
+- `data-bs-hash` com duas raízes e só uma habilitada: o hash da outra é ignorado;
+- tag estilizada só por um tema (`<footer>` no `litera`), fora do `bootstrap.css`: recebe a
+  classe de elemento e o estilo do tema.
+
+Cenários comparados que cobrem o que antes ficava sem teste: RTL (tooltip, submenu, gesto no
+drawer), gesto no drawer em LTR, carrossel com gesto e rolagem, carrossel com autoplay,
+`data-bs-hash` (collapse e tab, na carga e no `hashchange`), combobox múltiplo com chips e
+datepicker em intervalo.
+
+Cada teste novo foi conferido injetando o defeito que ele cobre no `gen/` (largura 0, ajuste do
+iOS no `<body>`, raiz de tema sem atravessar shadow root, hash sem conferir a raiz, tabela de
+elementos sem `footer`, `isRTL` falso, autoplay sem o gatilho da carga): cada um falhou com o
+defeito e passou sem ele.
+
+Limites que continuam:
+
+- o gesto de toque do CDP não rola um contêiner interno no Chromium headless (nem no original):
+  o toque é testado por eventos de ponteiro e a rolagem do carrossel por gesto de mouse;
+- o ajuste do iOS é conferido pelo registro dos ouvintes, não num aparelho iOS;
+- `isRTL` lê o `dir` do `<html>`, como o original; um `dir` só na raiz do tema não é visto;
+- no shadow DOM, a sincronização dos gatilhos do collapse (`aria-expanded` de outros gatilhos)
+  ainda procura no `document`, como o original.

@@ -12,15 +12,16 @@
  *   - a classe de elemento da tag (`button` → `el-button`), se o Bootstrap estiliza a tag.
  * A marcação do usuário é responsabilidade dele.
  *
- * Escrito à mão; o transformador copia para `gen/runtime/` (e gera `elements.ts` ao lado).
+ * Escrito à mão; o transformador copia para `gen/runtime/`.
  */
 
-import { stamp as genericStamp, scope, themeClasses, vars } from '#bootswatch-names'
+import { elements, stamp as genericStamp, scope, themeClasses, vars } from '#bootswatch-names'
 
-import { ELEMENT_CLASSES } from './elements.js'
 import { sel } from './names.js'
 
 const THEMES = new Set<string>(themeClasses)
+/** Tag → classe de elemento (`button` → `el-button`), do módulo de nomes. */
+const ELEMENT_CLASSES = new Map<string, string>(Object.entries(elements ?? {}))
 const ELEMENTS = new Set<string>(ELEMENT_CLASSES.values())
 const stamped = scope === 'stamped'
 if (stamped && !genericStamp)
