@@ -7,3 +7,5 @@
 /site/static/sw.js
 /site/static/docs/**/assets/sw.js
 /site/layouts/partials/
+# bootstrap-runtime tem o próprio lint (biome)
+/bootstrap-runtime/

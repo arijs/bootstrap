@@ -1,0 +1,36 @@
+{
+	"name": "@arijs/bootstrap-runtime",
+	"version": "0.1.0-alpha.0",
+	"private": true,
+	"description": "Runtime JS do Bootstrap 6 gerado do fonte oficial, com nomes de classe, seletores e custom properties vindos do módulo de nomes do gerador do Bootswatch.",
+	"type": "module",
+	"license": "MIT",
+	"sideEffects": false,
+	"exports": {
+		".": "./dist/index.js",
+		"./names-global.js": "./dist/names-global.js",
+		"./js-only-classes.json": "./gen/js-only-classes.json",
+		"./*.js": "./dist/*.js"
+	},
+	"scripts": {
+		"transform": "node bin/transform.mjs",
+		"build": "node bin/transform.mjs && node bin/build.mjs",
+		"typecheck": "tsc -p tsconfig.json --noEmit",
+		"test": "node test/run.mjs",
+		"lint": "biome check ."
+	},
+	"peerDependencies": {
+		"@floating-ui/dom": "^1.8.0",
+		"vanilla-calendar-pro": "^3.4.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.4.12",
+		"@floating-ui/dom": "1.8.1",
+		"bootstrap": "6.0.0-alpha.2",
+		"esbuild": "0.28.2",
+		"postcss": "^8.5.20",
+		"postcss-selector-parser": "7.2.1",
+		"typescript": "5.9.3",
+		"vanilla-calendar-pro": "3.4.3"
+	}
+}

@@ -1,0 +1,178 @@
+/**
+ * Cenários comparados com o Bootstrap 6 original: mesma marcação (com os nomes do
+ * Bootstrap; a página do runtime troca pelos nomes da configuração), mesmos passos.
+ * Depois de cada passo os dois lados tiram um retrato (classes de volta aos nomes de
+ * origem, atributos de estado, visibilidade, estilo calculado, `::backdrop`) e têm de
+ * dar igual.
+ *
+ * Passos: { click }, { clickAt: [x, y] }, { hover }, { focus }, { type: [t, texto] }, { press }, { move: [x, y] },
+ * { viewport: [largura, altura] }, { js } (código com `B` = API dos componentes e `$` = elemento por data-t), { wait }.
+ */
+
+export const SCENARIOS = [
+	{
+		name: 'alert: fechar',
+		html: `<div class="alert theme-warning show" role="alert" data-t="alert">Aviso
+			<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar" data-t="x"></button></div>`,
+		steps: [{ click: 'x' }],
+	},
+	{
+		name: 'button: alternar',
+		html: '<button type="button" class="btn btn-solid theme-primary" data-bs-toggle="button" data-t="b">Alternar</button>',
+		steps: [{ click: 'b' }, { click: 'b' }],
+	},
+	{
+		name: 'collapse: abrir e fechar',
+		html: `<button type="button" class="btn btn-solid theme-primary" data-bs-toggle="collapse" data-bs-target="#c1" aria-expanded="false" data-t="tg">Abrir</button>
+			<div class="collapse" id="c1" data-t="c"><div class="p-3 border">Conteúdo</div></div>`,
+		steps: [{ click: 'tg' }, { click: 'tg' }],
+	},
+	{
+		name: 'dialog: modal, ::backdrop, fechar e Esc',
+		html: `<button type="button" class="btn btn-solid theme-primary" data-bs-toggle="dialog" data-bs-target="#d1" data-t="tg">Abrir</button>
+			<dialog class="dialog" id="d1" aria-labelledby="d1t" data-t="d">
+				<div class="dialog-header"><h2 class="dialog-title" id="d1t">Título</h2>
+					<button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Fechar" data-t="x"></button></div>
+				<div class="dialog-body"><p>Corpo</p></div>
+				<div class="dialog-footer"><button type="button" class="btn btn-solid theme-secondary" data-bs-dismiss="dialog">Fechar</button></div>
+			</dialog>`,
+		steps: [{ click: 'tg' }, { click: 'x' }, { click: 'tg' }, { press: 'Escape' }],
+	},
+	{
+		name: 'drawer: abrir e fechar',
+		html: `<button type="button" class="btn btn-solid theme-primary" data-bs-toggle="drawer" data-bs-target="#o1" data-t="tg">Gaveta</button>
+			<dialog class="drawer drawer-start" id="o1" aria-labelledby="o1t" data-t="o">
+				<div class="drawer-header"><h2 id="o1t">Gaveta</h2>
+					<button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Fechar" data-t="x"></button></div>
+				<div class="drawer-body">Conteúdo</div>
+			</dialog>`,
+		steps: [{ click: 'tg' }, { click: 'x' }],
+	},
+	{
+		name: 'drawer responsivo (md:drawer): em linha na tela larga, gaveta na estreita',
+		html: `<button type="button" class="btn" data-bs-toggle="drawer" data-bs-target="#o2" data-t="tg">Gaveta</button>
+			<dialog class="md:drawer drawer-start" id="o2" aria-labelledby="o2t" data-t="o">
+				<div class="drawer-header"><h2 id="o2t">Gaveta</h2>
+					<button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Fechar" data-t="x"></button></div>
+				<div class="drawer-body">Conteúdo</div>
+			</dialog>`,
+		steps: [
+			{ viewport: [500, 700] },
+			{ click: 'tg' },
+			{ click: 'x' },
+			{ viewport: [1000, 700] },
+		],
+	},
+	{
+		name: 'menu: abrir, clique fora, Esc',
+		html: `<div class="d-inline-block"><button type="button" class="btn btn-solid theme-secondary" data-bs-toggle="menu" aria-expanded="false" data-t="tg">Menu</button>
+			<div class="menu" data-t="m"><button type="button" class="menu-item">Ação</button><a class="menu-item" href="#x">Link</a>
+				<hr class="menu-divider"><button type="button" class="menu-item disabled" disabled>Desativado</button></div></div>`,
+		steps: [{ click: 'tg' }, { clickAt: [990, 690] }, { click: 'tg' }, { press: 'Escape' }],
+	},
+	{
+		name: 'menu: container true (vai para a raiz do tema)',
+		html: `<button type="button" class="btn btn-solid theme-secondary" data-bs-toggle="menu" data-bs-container="true" aria-expanded="false" data-t="tg">Menu</button>
+			<div class="menu" data-t="m"><button type="button" class="menu-item">Ação</button></div>`,
+		steps: [{ click: 'tg' }, { click: 'tg' }],
+	},
+	{
+		name: 'tab: trocar de aba',
+		html: `<nav class="nav nav-tabs" role="tablist">
+				<button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#p1" role="tab" aria-selected="true" data-t="t1">Um</button>
+				<button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#p2" role="tab" aria-selected="false" data-t="t2">Dois</button></nav>
+			<div class="tab-content"><div class="tab-pane active show" id="p1" role="tabpanel" data-t="p1">Um</div>
+				<div class="tab-pane" id="p2" role="tabpanel" data-t="p2">Dois</div></div>`,
+		steps: [{ click: 't2' }, { click: 't1' }],
+	},
+	{
+		name: 'toast: mostrar e fechar',
+		html: `<div class="toast" role="status" aria-live="polite" aria-atomic="true" data-t="toast">
+			<div class="toast-header"><strong class="me-auto">Aviso</strong>
+				<button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Fechar" data-t="x"></button></div>
+			<div class="toast-body">Olá</div></div>`,
+		steps: [
+			{ js: "B.Toast.getOrCreateInstance($('toast'), { autohide: false }).show()" },
+			{ click: 'x' },
+		],
+	},
+	{
+		name: 'tooltip: hover e saída',
+		html: '<button type="button" class="btn btn-solid theme-secondary m-5" data-bs-toggle="tooltip" data-bs-title="Dica" data-t="b">Passe</button>',
+		steps: [{ hover: 'b' }, { move: [700, 500] }],
+	},
+	{
+		name: 'popover: abrir e fechar por clique',
+		html: '<button type="button" class="btn btn-solid theme-danger m-5" data-bs-toggle="popover" data-bs-title="Título" data-bs-content="Conteúdo" data-t="b">Clique</button>',
+		steps: [{ click: 'b' }, { click: 'b' }],
+	},
+	{
+		name: 'carousel: próximo e anterior',
+		html: `<div id="car" class="carousel" data-t="car"><div class="carousel-inner">
+				<div class="carousel-item active" data-t="i1">Um</div><div class="carousel-item" data-t="i2">Dois</div><div class="carousel-item" data-t="i3">Três</div></div>
+			<button type="button" class="btn" data-bs-target="#car" data-bs-slide="prev" data-t="prev"><span class="carousel-icon-prev"></span></button>
+			<button type="button" class="btn" data-bs-target="#car" data-bs-slide="next" data-t="next"><span class="carousel-icon-next"></span></button></div>`,
+		steps: [
+			{ click: 'next' },
+			{ wait: 700 },
+			{ click: 'next' },
+			{ wait: 700 },
+			{ click: 'prev' },
+			{ wait: 700 },
+		],
+	},
+	{
+		name: 'toggler: classe no alvo',
+		html: `<button type="button" class="btn btn-solid theme-primary" data-bs-toggle="toggler" data-bs-target="#tt" data-bs-value="d-none" data-t="b">Alterna</button>
+			<div id="tt" data-t="x">Alvo</div>`,
+		steps: [{ click: 'b' }, { click: 'b' }],
+	},
+	{
+		name: 'combobox: abrir e escolher',
+		html: `<button type="button" class="form-control combobox-toggle" data-bs-toggle="combobox" data-t="tg"><span class="combobox-value">Escolha</span></button>
+			<div class="menu" data-t="m"><button type="button" class="menu-item" data-bs-value="a" data-t="ia">Maçã</button>
+				<button type="button" class="menu-item" data-bs-value="b">Banana</button></div>`,
+		steps: [{ click: 'tg' }, { click: 'ia' }],
+	},
+	{
+		name: 'datepicker: popup no foco, Esc',
+		html: '<input type="text" class="form-control" data-bs-toggle="datepicker" data-bs-selected-dates="[&quot;2026-12-18&quot;]" data-t="i">',
+		steps: [{ focus: 'i' }, { wait: 300 }, { press: 'Escape' }],
+	},
+	{
+		name: 'datepicker: em linha (DOM do vanilla-calendar-pro)',
+		html: '<div data-bs-toggle="datepicker" data-bs-inline="true" data-bs-selected-dates="[&quot;2026-12-18&quot;]" data-t="dp"></div>',
+		steps: [{ wait: 300 }],
+	},
+	{
+		name: 'range: bolha e marcas',
+		html: '<div class="form-range" data-bs-ticks="true" data-t="r"><input type="range" class="form-range-input" min="0" max="4" value="1" list="rl"><datalist id="rl"><option value="0"></option><option value="2"></option><option value="4"></option></datalist></div>',
+		steps: [{ focus: 'r' }],
+	},
+	{
+		name: 'otp: digitar',
+		html: '<div class="otp" data-bs-otp data-t="o"><input type="text" class="form-control" maxlength="6" autocomplete="one-time-code" data-t="in"></div>',
+		steps: [{ type: ['in', '123'] }],
+	},
+	{
+		name: 'strength: digitar senha',
+		html: `<input type="password" class="form-control" id="pw" data-t="pw">
+			<div class="strength" data-bs-strength data-bs-input="#pw" data-t="s"></div><div class="strength-text"></div>`,
+		steps: [{ type: ['pw', 'abc'] }, { type: ['pw', 'Abc123!xyz'] }],
+	},
+	{
+		name: 'nav-overflow: itens que não cabem vão para o menu',
+		html: `<div class="nav-overflow" data-bs-toggle="nav-overflow" style="width: 260px" data-t="n"><ul class="nav">
+			<li class="nav-item"><a class="nav-link" href="#1">Primeiro</a></li><li class="nav-item"><a class="nav-link" href="#2">Segundo</a></li>
+			<li class="nav-item"><a class="nav-link" href="#3">Terceiro</a></li><li class="nav-item"><a class="nav-link" href="#4">Quarto</a></li>
+			<li class="nav-item"><a class="nav-link" href="#5">Quinto</a></li></ul></div>`,
+		steps: [{ wait: 300 }],
+	},
+	{
+		name: 'scrollspy: link ativo segue a rolagem',
+		html: `<nav id="sp" class="nav"><a class="nav-link" href="#s1" data-t="l1">1</a><a class="nav-link" href="#s2" data-t="l2">2</a></nav>
+			<div data-bs-spy="scroll" data-bs-target="#sp" tabindex="0" style="height: 120px; overflow: auto" data-t="box">
+				<div id="s1" style="height: 300px">Um</div><div id="s2" style="height: 300px">Dois</div></div>`,
+		steps: [{ wait: 200 }, { js: "$('box').scrollTop = 350" }, { wait: 400 }],
+	},
+]

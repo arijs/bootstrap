@@ -1,0 +1,314 @@
+[
+	{
+		"file": "alert.js",
+		"literal": "alert",
+		"context": "const NAME = \"alert\";",
+		"why": "NAME do componente (DATA_KEY, eventos), não é classe"
+	},
+	{
+		"file": "carousel.js",
+		"literal": "carousel",
+		"context": "const NAME = \"carousel\";",
+		"why": "NAME do componente (DATA_KEY, eventos), não é classe"
+	},
+	{
+		"file": "carousel.js",
+		"literal": "visible",
+		"context": "if (document.visibilityState === \"visible\" && isVisible(this._element)) {",
+		"why": "valor de propriedade CSS/DOM comparado"
+	},
+	{
+		"file": "collapse.js",
+		"literal": "collapse",
+		"context": "const NAME = \"collapse\";",
+		"why": "NAME do componente (DATA_KEY, eventos), não é classe"
+	},
+	{
+		"file": "collapse.js",
+		"literal": "show",
+		"context": "const EVENT_SHOW = `show${EVENT_KEY}`;",
+		"why": "nome de evento"
+	},
+	{
+		"file": "combobox.js",
+		"literal": "combobox",
+		"context": "const NAME = \"combobox\";",
+		"why": "NAME do componente (DATA_KEY, eventos), não é classe"
+	},
+	{
+		"file": "combobox.js",
+		"literal": " chip",
+		"context": "this._status.textContent = selected.length ? `${selected.length} chip${selected.length === 1 ? \"\" : \"s\"} selected for removal` : \"Chip selection cleared\";",
+		"why": "texto lido pelo leitor de tela"
+	},
+	{
+		"file": "combobox.js",
+		"literal": "placeholder",
+		"context": "this._setAttribute(editor, \"placeholder\", this._config.placeholder);",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "combobox.js",
+		"literal": "combobox",
+		"context": "this._setAttribute(editor, \"role\", \"combobox\");",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "combobox.js",
+		"literal": "disabled",
+		"context": "if (!this._ownsInput && records.some((record) => record.target === this._hiddenInput && record.attributeName === \"disabled\")) {",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "combobox.js",
+		"literal": "disabled",
+		"context": "this._formObserver.observe(this._toggle, { attributes: true, attributeFilter: [\"disabled\", \"class\", \"form\"] });",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "combobox.js",
+		"literal": "disabled",
+		"context": "this._formObserver.observe(this._hiddenInput, { attributes: true, attributeFilter: [\"disabled\", \"name\", \"form\"] });",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "combobox.js",
+		"literal": "disabled",
+		"context": "this._formObserver.observe(fieldset, { attributes: true, attributeFilter: [\"disabled\"] });",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "combobox.js",
+		"literal": "show",
+		"context": "for (const type of [\"show\", \"shown\", \"hide\", \"hidden\"]) {",
+		"why": "nome de evento"
+	},
+	{
+		"file": "combobox.js",
+		"literal": "show",
+		"context": "if (type === \"show\" && !menuEvent.defaultPrevented && this._searchInput && !this._editor) {",
+		"why": "nome de evento"
+	},
+	{
+		"file": "combobox.js",
+		"literal": " selected",
+		"context": "this._status.textContent = `${values.length} selected`;",
+		"why": "texto lido pelo leitor de tela"
+	},
+	{
+		"file": "combobox.js",
+		"literal": " selected",
+		"context": "this._valueDisplay.textContent = `${selectedItems.length} selected`;",
+		"why": "texto lido pelo leitor de tela"
+	},
+	{
+		"file": "datepicker.js",
+		"literal": "show",
+		"context": "const EVENT_SHOW = `show${EVENT_KEY}`;",
+		"why": "nome de evento"
+	},
+	{
+		"file": "datepicker.js",
+		"literal": "popover",
+		"context": "this._popup.setAttribute(\"popover\", \"manual\");",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "datepicker.js",
+		"literal": "dialog",
+		"context": "this._element.setAttribute(\"aria-haspopup\", \"dialog\");",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "datepicker.js",
+		"literal": "dialog",
+		"context": "this._toggleElement.setAttribute(\"aria-haspopup\", \"dialog\");",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "datepicker.js",
+		"literal": "disabled",
+		"context": "this._inputObserver.observe(this._element, { attributes: true, attributeFilter: [\"name\", \"disabled\", \"form\"] });",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "datepicker.js",
+		"literal": "dialog",
+		"context": "popup.role = \"dialog\";",
+		"why": "valor de role"
+	},
+	{
+		"file": "datepicker.js",
+		"literal": "border",
+		"context": "for (const role of [\"base\", \"bg\", \"bg-subtle\", \"bg-muted\", \"fg\", \"fg-emphasis\", \"contrast\", \"border\", \"focus-ring\"]) {",
+		"why": "papel das custom properties de tema (--theme-*), não classe"
+	},
+	{
+		"file": "datepicker.js",
+		"literal": "focus-ring",
+		"context": "for (const role of [\"base\", \"bg\", \"bg-subtle\", \"bg-muted\", \"fg\", \"fg-emphasis\", \"contrast\", \"border\", \"focus-ring\"]) {",
+		"why": "papel das custom properties de tema (--theme-*), não classe"
+	},
+	{
+		"file": "dialog-base.js",
+		"literal": "show",
+		"context": "this.constructor.eventName(\"show\"),",
+		"why": "nome de evento"
+	},
+	{
+		"file": "dialog-base.js",
+		"literal": "dialog",
+		"context": "if (event.key !== \"Escape\" || event.defaultPrevented || !this._element.open || event.target.closest(\"dialog\") !== this._element) {",
+		"why": "seletor de tag <dialog> (a classe ao lado já vem do módulo de nomes)"
+	},
+	{
+		"file": "dialog.js",
+		"literal": "dialog",
+		"context": "const NAME = \"dialog\";",
+		"why": "NAME do componente (DATA_KEY, eventos), não é classe"
+	},
+	{
+		"file": "dialog.js",
+		"literal": "dialog",
+		"context": "const currentDialog = trigger.closest(`dialog${sel(N_dialog)}[open]`);",
+		"why": "seletor de tag <dialog> (a classe ao lado já vem do módulo de nomes)"
+	},
+	{
+		"file": "drawer.js",
+		"literal": "drawer",
+		"context": "const NAME = \"drawer\";",
+		"why": "NAME do componente (DATA_KEY, eventos), não é classe"
+	},
+	{
+		"file": "drawer.js",
+		"literal": "dialog",
+		"context": "const SELECTOR_OPEN = `dialog${sel(N_drawer)}[open], dialog[open]:is(${sel(N__2xlDrawer)}, ${sel(N_lgDrawer)}, ${sel(N_mdDrawer)}, ${sel(N_smDrawer)}, ${sel(N_x",
+		"why": "seletor de tag <dialog> (a classe ao lado já vem do módulo de nomes)"
+	},
+	{
+		"file": "menu.js",
+		"literal": "menu",
+		"context": "const NAME = \"menu\";",
+		"why": "NAME do componente (DATA_KEY, eventos), não é classe"
+	},
+	{
+		"file": "menu.js",
+		"literal": "show",
+		"context": "const EVENT_SHOW = `show${EVENT_KEY}`;",
+		"why": "nome de evento"
+	},
+	{
+		"file": "menu.js",
+		"literal": "visible",
+		"context": "this._menu.toggleAttribute(\"data-bs-menu-stacked\", overflowX !== \"visible\" || overflowY !== \"visible\");",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "menu.js",
+		"literal": "visible",
+		"context": "this._menu.toggleAttribute(\"data-bs-menu-stacked\", overflowX !== \"visible\" || overflowY !== \"visible\");",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "nav-overflow.js",
+		"literal": "menu",
+		"context": "button.setAttribute(\"data-bs-toggle\", \"menu\");",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "nav-overflow.js",
+		"literal": "--bs-breakpoint-",
+		"context": "const cssValue = getComputedStyle(this._element).getPropertyValue(pickVar({ \"--bs-breakpoint-2xl\": N_$breakpoint2xl, \"--bs-breakpoint-lg\": N_$breakpointLg, \"--b",
+		"why": "prefixo do padrão de pickVar: a tabela converte o nome montado"
+	},
+	{
+		"file": "nav-overflow.js",
+		"literal": "disabled",
+		"context": "if (link.classList.contains(N_disabled) || link.hasAttribute(\"disabled\")) {",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "popover.js",
+		"literal": "popover",
+		"context": "const NAME = \"popover\";",
+		"why": "NAME do componente (DATA_KEY, eventos), não é classe"
+	},
+	{
+		"file": "scrollspy.js",
+		"literal": "visible",
+		"context": "this._rootElement = getComputedStyle(this._element).overflowY === \"visible\" ? null : this._element;",
+		"why": "valor de propriedade CSS/DOM comparado"
+	},
+	{
+		"file": "strength.js",
+		"literal": "strength",
+		"context": "const NAME = \"strength\";",
+		"why": "NAME do componente (DATA_KEY, eventos), não é classe"
+	},
+	{
+		"file": "tab.js",
+		"literal": "show",
+		"context": "const EVENT_SHOW = `show${EVENT_KEY}`;",
+		"why": "nome de evento"
+	},
+	{
+		"file": "toast.js",
+		"literal": "toast",
+		"context": "const NAME = \"toast\";",
+		"why": "NAME do componente (DATA_KEY, eventos), não é classe"
+	},
+	{
+		"file": "toast.js",
+		"literal": "show",
+		"context": "const EVENT_SHOW = `show${EVENT_KEY}`;",
+		"why": "nome de evento"
+	},
+	{
+		"file": "tooltip.js",
+		"literal": "tooltip",
+		"context": "const NAME = \"tooltip\";",
+		"why": "NAME do componente (DATA_KEY, eventos), não é classe"
+	},
+	{
+		"file": "tooltip.js",
+		"literal": "show",
+		"context": "const EVENT_SHOW = \"show\";",
+		"why": "nome de evento"
+	},
+	{
+		"file": "util/component-functions.js",
+		"literal": "dialog",
+		"context": "const usesNativeDialog = name === \"dialog\" || name === \"drawer\";",
+		"why": "NAME comparado"
+	},
+	{
+		"file": "util/component-functions.js",
+		"literal": "drawer",
+		"context": "const usesNativeDialog = name === \"dialog\" || name === \"drawer\";",
+		"why": "NAME comparado"
+	},
+	{
+		"file": "util/index.js",
+		"literal": "visible",
+		"context": "const elementIsVisible = getComputedStyle(element).getPropertyValue(\"visibility\") === \"visible\";",
+		"why": "valor de propriedade CSS/DOM comparado"
+	},
+	{
+		"file": "util/index.js",
+		"literal": "disabled",
+		"context": "return element.hasAttribute(\"disabled\") && element.getAttribute(\"disabled\") !== \"false\";",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "util/index.js",
+		"literal": "disabled",
+		"context": "return element.hasAttribute(\"disabled\") && element.getAttribute(\"disabled\") !== \"false\";",
+		"why": "nome ou valor de atributo HTML"
+	},
+	{
+		"file": "util/scroll-lock.js",
+		"literal": "dialog",
+		"context": "const fixed = page ? SelectorEngine.find(SELECTOR_FIXED_CONTENT, target).filter((element) => !element.closest(\"dialog\") && getComputedStyle(element).position ==",
+		"why": "seletor de tag <dialog> (a classe ao lado já vem do módulo de nomes)"
+	}
+]
